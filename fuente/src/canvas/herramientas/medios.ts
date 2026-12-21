@@ -16,6 +16,13 @@ async function abrir(contenido: Blob) {
   return { input, pista };
 }
 
+// Un video suele empezar un poco después de 0 (en un mp4 de ffmpeg, a los 0,023 s): pedido antes de su
+// primer cuadro, Mediabunny no da ninguno. Antes del primero se muestra el primero, como el <video>.
+async function desdeElPrimero(pista: { getFirstTimestamp(): Promise<number> }, t: number): Promise<number> {
+  const primero = await pista.getFirstTimestamp().catch(() => 0);
+  return Math.max(0, primero, t);
+}
+
 async function bajar(direccion: string): Promise<Blob | null> {
   const r = await fetch(direccion);
   return r.ok ? r.blob() : null;
@@ -58,7 +65,8 @@ async function tira(direccion: string): Promise<TiraCuadros | null> {
     const g = hoja.getContext('2d');
     if (!g) return null;
     const sink = new CanvasSink(a.pista, { width: ancho, height: ALTO, fit: 'contain', poolSize: 1 });
-    const tiempos = Array.from({ length: n }, (_x, i) => Math.min(dura, i * cada));
+    const primero = await desdeElPrimero(a.pista, 0);
+    const tiempos = Array.from({ length: n }, (_x, i) => Math.max(primero, Math.min(dura, i * cada)));
     let i = 0;
     for await (const c of sink.canvasesAtTimestamps(tiempos)) {
       if (c) g.drawImage(c.canvas as CanvasImageSource, (i % COLUMNAS) * ancho, Math.floor(i / COLUMNAS) * ALTO);
@@ -86,7 +94,7 @@ async function abrirVideo(contenido: Blob): Promise<LectorVideo | null> {
     const sink = new CanvasSink(a.pista, { poolSize: 2 });
     return {
       cuadro: async (t) => {
-        const c = await sink.getCanvas(Math.max(0, t));
+        const c = await sink.getCanvas(await desdeElPrimero(a.pista, t));
         return c ? (c.canvas as HTMLCanvasElement | OffscreenCanvas) : null;
       },
       cerrar: () => a.input.dispose(),
@@ -101,7 +109,7 @@ async function cuadroEn(direccion: string, t: number): Promise<Blob | null> {
     const b = await bajar(direccion);
     const a = b ? await abrir(b) : null;
     if (!a) return null;
-    const c = await new CanvasSink(a.pista, { poolSize: 1 }).getCanvas(Math.max(0, t));
+    const c = await new CanvasSink(a.pista, { poolSize: 1 }).getCanvas(await desdeElPrimero(a.pista, t));
     const lienzo = c?.canvas;
     let jpg: Blob | null = null;
     if (lienzo instanceof HTMLCanvasElement) jpg = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.92));

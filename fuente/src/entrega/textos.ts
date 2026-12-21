@@ -44,6 +44,8 @@ const EN: Record<string, string> = {
   pze_no_armo: 'The audio could not be built',
   pze_sin_ruido: 'Built without removing the noise: that filter is not available here.',
   pze_sin_nivel: 'Built without evening out the volume: that filter is not available here.',
+  // La caja (su nombre; lo de adentro viene de Pizarrita: textosCaja.ts). Adentro, en inglés, es el mismo.
+  navRitmo: 'Drum machine',
   // La calculadora.
   calculadora: 'Calculator',
   calc_angulo: 'Degrees or radians',
