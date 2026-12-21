@@ -216,8 +216,8 @@ export function BarraPintura({
         </label>
       )}
       {pintura.modo === 'dibujo' && (
-        <label title={tr('ev_trazar_ayuda', 'Que el dibujo aparezca trazo a trazo, en el orden en que se hizo')}>
-          <input type="checkbox" checked={pintura.trazar > 0} disabled={pintura.guardando} onChange={(e) => cambiar({ trazar: e.target.checked ? 2 : 0 })} /> {tr('ev_trazar', 'Que se vaya dibujando en')}
+        <label title={tr('ev_trazar_ayuda_pintura', 'Que el dibujo aparezca trazo a trazo, en el orden en que se hizo')}>
+          <input type="checkbox" checked={pintura.trazar > 0} disabled={pintura.guardando} onChange={(e) => cambiar({ trazar: e.target.checked ? 2 : 0 })} /> {tr('ev_trazar_pintura', 'Que se vaya dibujando en')}
           {pintura.trazar > 0 && <input type="number" min={0.2} step={0.5} value={pintura.trazar} style={{ width: 46 }} onChange={(e) => cambiar({ trazar: num(e.target.value, 2) })} />}
           {pintura.trazar > 0 && ' s'}
         </label>
@@ -234,7 +234,7 @@ export function BarraPintura({
               .sort((x, y) => x - y)
               .map((f) => (
                 <option key={f} value={f}>
-                  {tr('ev_pintar_fps', '{fps} por segundo').replace('{fps}', String(f))}
+                  {tr('ev_pintar_fps_n', '{fps} por segundo').replace('{fps}', String(f))}
                 </option>
               ))}
           </select>

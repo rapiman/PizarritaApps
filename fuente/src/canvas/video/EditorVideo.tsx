@@ -1247,7 +1247,7 @@ export function EditorVideo({
                   const t = tDeX(e.clientX, e.currentTarget);
                   const x = tramosLlave.find((q) => t >= q.a && t < q.b);
                   const m = anclas.find((a) => Math.abs(a.t - t) * pps <= 5);
-                  const txt = m ? `${(m as { rotulo?: string }).rotulo || tr('ev_marca', 'Marca')} · ${fmtMilis(m.t)}` : x ? textoTramo(x) : verCompases ? rotuloCompas(t, tempoV) : '';
+                  const txt = m ? `${(m as { rotulo?: string }).rotulo || tr('ev_marca_corto', 'Marca')} · ${fmtMilis(m.t)}` : x ? textoTramo(x) : verCompases ? rotuloCompas(t, tempoV) : '';
                   if (e.currentTarget.title !== txt) e.currentTarget.title = txt;
                 }}
                 onPointerMove={alMover}

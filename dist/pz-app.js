@@ -1,2 +1,2 @@
 /* pz-app (Pizarrita, AGPL-3.0): baja la etiqueta y, cuando hacen falta, sus trozos (m/). */
-(function(){var s=document.currentScript,b=s&&s.src?s.src:location.href;import(new URL("m/etiqueta-6S2CO5IO.js",b).href).catch(function(e){console.error("pz-app:",e)})})();
+(function(){var s=document.currentScript,b=s&&s.src?s.src:location.href;import(new URL("m/etiqueta-OS2OURJ3.js",b).href).catch(function(e){console.error("pz-app:",e)})})();

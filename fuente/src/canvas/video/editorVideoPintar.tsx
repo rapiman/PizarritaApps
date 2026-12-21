@@ -561,7 +561,7 @@ export function usePintarEditor(p: EntraPintarEditor) {
       const { armarMp4 } = await import('./armarMp4');
       return await armarMp4(pr, { ancho: salida.w, alto: salida.h, fps: fpsSalida, sonido, alAvanzar: (f) => alAvanzar((sonido ? 0.35 : 0) + f * (sonido ? 0.65 : 1)) });
     } catch (e) {
-      throw new Error((e as Error)?.message === 'sin_codificador' ? tr('ev_sin_webcodecs', 'Este navegador no puede armar el video (le falta WebCodecs con H.264).') : tr('ev_render_error', 'No se pudo armar el video'));
+      throw new Error((e as Error)?.message === 'sin_codificador' ? tr('ev_sin_webcodecs', 'Este navegador no puede armar el video (le falta WebCodecs con H.264).') : tr('ev_video_noarmo', 'No se pudo armar el video'));
     }
   };
   const [avanceRender, setAvanceRender] = useState<number | null>(null);
@@ -592,8 +592,8 @@ export function usePintarEditor(p: EntraPintarEditor) {
     setAviso(tr('ev_video_aca', 'Armando el video aquí, cuadro por cuadro…'));
     void armarVideoAca(setAvanceRender)
       .then((mp4) => contenedor.guardarResultado(mp4, 'mp4', pr))
-      .then((ok) => setAviso(ok ? tr('ev_video_hecho', 'Listo: el video quedó como el resultado de este documento.') : tr('ev_render_error', 'No se pudo armar el video')))
-      .catch((e: Error) => setAviso(e?.message || tr('ev_render_error', 'No se pudo armar el video')))
+      .then((ok) => setAviso(ok ? tr('ev_video_hecho', 'Listo: el video quedó como el resultado de este documento.') : tr('ev_video_noarmo', 'No se pudo armar el video')))
+      .catch((e: Error) => setAviso(e?.message || tr('ev_video_noarmo', 'No se pudo armar el video')))
       .finally(() => {
         setEnviando(false);
         setAvanceRender(null);
@@ -627,7 +627,7 @@ export function usePintarEditor(p: EntraPintarEditor) {
       })
       .catch((e: Error) => {
         setEnviando(false);
-        setAviso(e?.message || tr('ev_render_error', 'No se pudo pedir el video nuevo'));
+        setAviso(e?.message || tr('sv_armar_error', 'No se pudo pedir el video nuevo'));
       });
   };
   // BAJAR EL .MP4 (O EL .MP3) DE LO QUE SE VE (2026-09-28, JP): lo arma el contenedor si sabe
