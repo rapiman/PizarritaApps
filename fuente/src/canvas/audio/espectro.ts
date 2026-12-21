@@ -2,7 +2,7 @@
 // Pizarrita Edit Pro. Cada columna es la FFT de un pedazo del audio alrededor de ese instante; el alto
 // va por NOTAS (escala logarítmica, de Do1 a Do8), con los nombres en solfeo a la izquierda.
 
-import { fft } from './fft';
+import { fft } from '../comun/fft';
 
 export const NOTA_BAJA = 24; // Do1 (MIDI)
 export const NOTA_ALTA = 108; // Do8

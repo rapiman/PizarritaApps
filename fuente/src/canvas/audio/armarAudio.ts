@@ -7,11 +7,10 @@
 //   0. el montaje (pedazos, al revés, silencios; ganancia, envolvente y eco de cada tramo)
 //   1. el recorte   2. el ruido   3. los silencios de los extremos   4. el nivel   5. la velocidad
 //
-// QUITAR EL RUIDO Y EMPAREJAR EL NIVEL (JP, 2026-11-23: «copia el método, hagamos una versión
-// reducida del ffmpeg»): en el servidor son filtros de ffmpeg (afftdn, loudnorm). Acá son el
-// mismo método, pasado a TypeScript (afftdn.ts y loudnorm.ts) y medido contra el ffmpeg del
-// servidor: el ruido sale igual muestra por muestra (salvo el primer medio segundo) y el nivel a
-// menos de 0,1 dB.
+// QUITAR EL RUIDO Y EMPAREJAR EL NIVEL son HERRAMIENTAS DEL CONTENEDOR (2026-12-10, JP: «Edit Pro de
+// onda pasemos FFmpeg al contenedor»): llegan en `filtros`. En el servidor de Pizarrita son los de
+// ffmpeg (afftdn, loudnorm); la página suelta pone los mismos pasados a TypeScript
+// (canvas/herramientas). Si falta uno, ese paso no se hace (y quien llama lo avisa).
 //
 // EL ECO ALARGA EL TRAMO con su cola, igual que en el servidor (JP, 2026-11-23: «se alarga, sí»).
 //
@@ -23,15 +22,9 @@ import { largo } from './montaje';
 import type { Tramo } from './montaje';
 import type { EdicionesAudio } from './HerramientasAudio';
 import { wsolaCanales } from './estirar';
-import { sinRuido } from './afftdn';
-import { nivelar } from './loudnorm';
+import type { FiltrosSonido, Sonido } from '../anfitrion/anfitrion';
 
-/** Un sonido decodificado, siempre en estéreo. */
-export interface Sonido {
-  izq: Float32Array;
-  der: Float32Array;
-  frecuencia: number;
-}
+export type { Sonido } from '../anfitrion/anfitrion';
 
 /** A esta frecuencia se arma todo (la misma del servidor). */
 export const FRECUENCIA_ARMADO = 44100;
@@ -120,9 +113,10 @@ export function sinSilencios(s: Sonido): Sonido {
 
 /**
  * El audio que sale de unas ediciones. `original` es el archivo entero que vale cuando no hay
- * montaje. null si falta algún archivo o no queda nada que sonar.
+ * montaje. `filtros`: los del contenedor (sin uno, ese paso no se hace). null si falta algún
+ * archivo o no queda nada que sonar.
  */
-export function armarAudio(ed: EdicionesAudio, fuentes: Fuentes, original: string): Sonido | null {
+export function armarAudio(ed: EdicionesAudio, fuentes: Fuentes, original: string, filtros: FiltrosSonido = {}): Sonido | null {
   let s: Sonido | null | undefined = ed.montaje && ed.montaje.length > 0 ? armarMontaje(ed.montaje, fuentes) : fuentes(ed.orig || original);
   if (!s) return null;
   const fr = s.frecuencia;
@@ -132,10 +126,10 @@ export function armarAudio(ed: EdicionesAudio, fuentes: Fuentes, original: strin
   if (hasta > 0 && hasta - desde < 0.2) hasta = 0;
   if (desde > 0 || hasta > 0) s = pedazo(s, Math.round(desde * fr), hasta > 0 ? Math.round(hasta * fr) : s.izq.length);
   // 2. El ruido de fondo, antes de tocar el nivel: si no, se amplifica.
-  if (ed.ruido) s = sinRuido(s);
+  if (ed.ruido && filtros.ruido) s = filtros.ruido(s);
   if (ed.silencios) s = sinSilencios(s);
-  // 4. El nivel parejo: el mismo método del servidor (loudnorm.ts).
-  if (ed.nivel) s = nivelar(s);
+  // 4. El nivel parejo.
+  if (ed.nivel && filtros.nivel) s = filtros.nivel(s);
   // 5. La velocidad, sin cambiar el tono (como atempo: de 0,5 a 2).
   const vel = Number(ed.velocidad) || 1;
   if (vel >= 0.5 && vel <= 2 && Math.abs(vel - 1) > 0.001 && s.izq.length > 0) {

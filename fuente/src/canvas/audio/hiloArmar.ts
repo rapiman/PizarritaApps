@@ -9,6 +9,7 @@
 // Decodificar se sigue haciendo en la página (el navegador lo hace sin ocuparla, y en un Worker no
 // hay con qué). Lo que viaja de vuelta es el archivo ya hecho.
 import { aMp3, aWav, armarAudio, type CodificadorMp3, type Sonido } from './armarAudio';
+import type { FiltrosSonido } from '../anfitrion/anfitrion';
 import type { EdicionesAudio } from './HerramientasAudio';
 
 export type FormatoAudio = 'wav' | 'mp3';
@@ -22,8 +23,10 @@ type Respuesta = { id: number; datos?: ArrayBuffer; tipo?: string; formato?: For
 
 type Ambito = { postMessage(m: unknown, transferir?: Transferable[]): void; onmessage: ((e: MessageEvent) => void) | null };
 
-/** El lado del hilo. `mp3`: el codificador (sin él, siempre sale WAV). */
-export function atenderArmado(ambito: Ambito, mp3?: CodificadorMp3): void {
+/** El lado del hilo, que lo arma el contenedor con sus herramientas: `mp3`, el codificador (sin él,
+ *  siempre sale WAV); `filtros`, los del contenedor. */
+export function atenderArmado(ambito: Ambito, op: { mp3?: CodificadorMp3; filtros?: FiltrosSonido } = {}): void {
+  const { mp3, filtros } = op;
   const fuentes = new Map<string, Sonido>();
   ambito.onmessage = (e: MessageEvent) => {
     const p = e.data as Pedido;
@@ -36,7 +39,7 @@ export function atenderArmado(ambito: Ambito, mp3?: CodificadorMp3): void {
       return;
     }
     try {
-      const sonido = armarAudio(p.ed, (f) => fuentes.get(f), p.original);
+      const sonido = armarAudio(p.ed, (f) => fuentes.get(f), p.original, filtros);
       if (!sonido) {
         ambito.postMessage({ id: p.id, error: 'vacio' } satisfies Respuesta);
         return;

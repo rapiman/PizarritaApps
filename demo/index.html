@@ -38,6 +38,37 @@ Para probar sin buscar un audio: bajar <a href="prueba-editpro.zip" download>pru
   if (idioma) document.getElementById('editpro').setAttribute('idioma', idioma);
 </script>
 
+<h2>Pizarrita Edit Pro multipista</h2>
+<p>El editor de varias pistas, sin Pizarrita. <b>Abrir</b> un audio del equipo, sumar otros con
+«Subir un archivo…» (o soltándolos encima), ponerlos en las pistas y mezclar: la mezcla se arma en
+el navegador. <b>Guardar</b> baja un <code>.zip</code> con todo adentro; <b>Guardar solo el
+proyecto</b> baja un <code>.json</code> que nombra los audios sin llevarlos (al abrirlo, se buscan en
+el equipo).</p>
+<pz-app id="multipista" programa="multipista" editar></pz-app>
+<script>
+  if (idioma) document.getElementById('multipista').setAttribute('idioma', idioma);
+</script>
+
+<h2>Pizarrita Director Cut</h2>
+<p>El mismo editor, con video. <b>Abrir</b> un video del equipo (mp4, webm…), sumar otros videos,
+audios e imágenes, cortar, poner títulos, transiciones y efectos. El video nuevo se arma en el
+navegador, cuadro por cuadro (WebCodecs): primero suena la mezcla en silencio y después se pinta cada
+cuadro. Necesita un navegador con WebCodecs (Chrome, Edge, Safari reciente).</p>
+<pz-app id="directorcut" programa="directorcut" editar></pz-app>
+<script>
+  if (idioma) document.getElementById('directorcut').setAttribute('idioma', idioma);
+</script>
+
+<h2>Caja de ritmos</h2>
+<p>La caja de ritmos de Pizarrita. Sumar sonidos (el sampler), instrumentos o grabar directo a una
+fila, armar patrones, la playlist, el mixer y los plugins. «Guardar» baja un <code>.zip</code> con
+los sonidos adentro; «Guardar solo el proyecto», un <code>.json</code>. Los plugins se bajan de la
+carpeta <code>wam/</code> de este sitio.</p>
+<pz-app id="caja" programa="caja" editar plugins="../wam/"></pz-app>
+<script>
+  if (idioma) document.getElementById('caja').setAttribute('idioma', idioma);
+</script>
+
 <p><label><input type="checkbox" id="recibir"> Que la página reciba el archivo en vez de bajarlo (la otra vía de guardado)</label></p>
 <div id="registro">Aquí se anota lo que la página recibe.</div>
 

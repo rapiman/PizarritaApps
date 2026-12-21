@@ -9,6 +9,7 @@ import type { Anfitrion } from '../anfitrion/anfitrion';
 import type { EdicionesAudio } from './HerramientasAudio';
 import { aMp3, aWav, armarAudio, decodificar, type CodificadorMp3, type Sonido } from './armarAudio';
 import type { Armado, FormatoAudio, HiloArmar } from './hiloArmar';
+import { herramientas } from '../comun/herramientas';
 
 export type OpcionesArmar = {
   /** El formato que se pide (por defecto mp3). Sin hilo y sin `mp3`, sale WAV. */
@@ -54,7 +55,7 @@ export async function armarArchivo(a: Anfitrion, ed: EdicionesAudio, op: Opcione
       // El hilo no anduvo: se arma en la página.
     }
   }
-  const sonido = armarAudio(ed, (f) => fuentes.get(f), original.ruta);
+  const sonido = armarAudio(ed, (f) => fuentes.get(f), original.ruta, herramientas().filtros);
   if (!sonido) return 'vacio';
   return formato === 'mp3' && op.mp3
     ? { datos: aMp3(sonido, op.mp3), tipo: 'audio/mpeg', formato: 'mp3' }

@@ -18,7 +18,7 @@
  *   · Solo estéreo.
  * Un audio de menos de 3 segundos, como en el original, solo cambia de volumen parejo.
  */
-import type { Sonido } from './armarAudio';
+import type { Sonido } from '../anfitrion/anfitrion';
 import { emparejarNivel, filtrar, filtrosK, type Filtro } from './limpiarAudio';
 
 const OBJETIVO_I = -16;

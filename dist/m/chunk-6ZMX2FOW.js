@@ -1,0 +1,1 @@
+var t=null;function i(){if(!t){try{let e=navigator.audioSession;e&&(e.type="playback")}catch{}let n=window.AudioContext||window.webkitAudioContext;t=/firefox/i.test(navigator.userAgent)?new n({latencyHint:"playback"}):new n}return t.state==="interrupted"&&t.resume().catch(()=>{}),t}export{i as a};

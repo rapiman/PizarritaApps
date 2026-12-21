@@ -14,9 +14,9 @@
 // REGLA: este archivo no importa nada de Pizarrita (pruebas/fronteras.prueba.ts).
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnfitrionCtx, type Anfitrion, type ArchivoDocumento, type Pieza } from './anfitrion';
-import { VERSION_ARCHIVO, documentoVacio, empacar, rutaLibre, tipoDeNombre, type ArchivoAdentro, type DocumentoArchivo } from './formato';
+import { VERSION_ARCHIVO, documentoVacio, empacar, nombraArchivos, rutaLibre, tipoDeNombre, type ArchivoAdentro, type DocumentoArchivo } from './formato';
 
-export { VERSION_ARCHIVO, abrirPaquete, documentoVacio, leerDocumento, paqueteDesdeOriginal } from './formato';
+export { VERSION_ARCHIVO, abrirPaquete, completar, documentoVacio, faltantes, leerDocumento, paqueteDesdeOriginal } from './formato';
 export type { ArchivoAdentro, DocumentoArchivo, Paquete } from './formato';
 
 export type OpcionesArchivo = {
@@ -40,8 +40,11 @@ export type OpcionesArchivo = {
 export type ManejoArchivo = {
   documento(): DocumentoArchivo;
   /** El documento como archivo (`.json`, o `.zip` si lleva archivos adentro: lo dice su `type`), y
-   *  queda marcado como guardado. */
-  guardar(): Blob;
+   *  queda marcado como guardado. Con `soloProyecto`, siempre el `.json` (nombra los archivos sin
+   *  llevarlos: formato.ts). */
+  guardar(op?: { soloProyecto?: boolean }): Blob;
+  /** ¿El documento nombra archivos que viajan adentro? (Si no, los dos tipos de archivo son lo mismo.) */
+  llevaArchivos(): boolean;
   sucio(): boolean;
 };
 
@@ -57,6 +60,9 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
   const prefs = useRef<Record<string, unknown>>({ ...inicial.preferencias });
   const ahora = useRef({ config, piezas, resultado, opciones });
   ahora.current = { config, piezas, resultado, opciones };
+  // El último número de pieza dado: varias piezas seguidas (un MIDI, varios sonidos) no repiten número
+  // aunque todavía no se haya vuelto a dibujar.
+  const ultimoId = useRef(0);
 
   // LOS ARCHIVOS DE ADENTRO, por ruta, y la dirección que el navegador le da a cada uno.
   const archivos = useRef<Map<string, Uint8Array> | null>(null);
@@ -67,18 +73,20 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
     if (ya) return ya;
     const bytes = archivos.current?.get(ruta);
     if (!bytes) return '';
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipoDeNombre(ruta) }));
+    // Con el nombre al final (`#tema.mp3`): el navegador lo ignora al abrirla, y quien mira la
+    // extensión para saber si es una imagen o un video (montajeVideo.esImagen) la encuentra.
+    const url = `${URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipoDeNombre(ruta) }))}#${ruta.slice(ruta.lastIndexOf('/') + 1)}`;
     direcciones.current.set(ruta, url);
     return url;
   };
   const soltarDireccion = (ruta: string) => {
     const url = direcciones.current.get(ruta);
-    if (url) URL.revokeObjectURL(url);
+    if (url) URL.revokeObjectURL(url.split('#')[0]);
     direcciones.current.delete(ruta);
   };
   useEffect(
     () => () => {
-      for (const url of direcciones.current.values()) URL.revokeObjectURL(url);
+      for (const url of direcciones.current.values()) URL.revokeObjectURL(url.split('#')[0]);
       direcciones.current.clear();
     },
     [],
@@ -114,11 +122,12 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
       };
       return {
         documento,
-        guardar: () => {
-          const e = empacar({ documento: documento(), archivos: archivos.current || new Map() });
+        guardar: (op = {}) => {
+          const e = empacar({ documento: documento(), archivos: archivos.current || new Map() }, op);
           ensuciar(false);
           return new Blob([e.datos as BlobPart], { type: e.tipo });
         },
+        llevaArchivos: () => nombraArchivos({ documento: documento(), archivos: archivos.current || new Map() }),
         sucio: () => sucio.current,
       };
     },
@@ -142,7 +151,14 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
       duracion: a.duracion,
       leer: async () => new Blob([(archivos.current?.get(a.ruta) || new Uint8Array()) as BlobPart], { type: a.tipo }),
     });
-    const nuevoId = () => ahora.current.piezas.reduce((m, p) => Math.max(m, p.id), 1) + 1;
+    const nuevoId = () => {
+      const n = Math.max(ultimoId.current, ahora.current.piezas.reduce((m, p) => Math.max(m, p.id), 1)) + 1;
+      ultimoId.current = n;
+      return n;
+    };
+    // PIEZAS DENTRO DE PIEZAS (2026-12-16, la canción: cajas con sus filas): `duenoId` 1 es el documento.
+    const comoVista = (p: Pieza): Pieza => (p.archivo ? { ...p, archivo: direccionDe(p.archivo), ruta: p.archivo } : p);
+    const deDueno = (dueno: number) => piezas.filter((p) => (p.duenoId ?? 1) === dueno).map(comoVista);
     return {
       documento: {
         id: 1,
@@ -153,8 +169,8 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
           setConfig((c) => ({ ...c, ...parche }));
           ensuciar(true);
         },
-        piezas: piezas.map((p) => (p.archivo ? { ...p, archivo: direccionDe(p.archivo) } : p)),
-        piezasDe: () => [],
+        piezas: deDueno(1),
+        piezasDe: (id) => deDueno(id),
         guardarPuesta: (id, parche) => cambiarPieza(id, (p) => ({ ...p, puesta: { ...p.puesta, ...parche } })),
         guardarPieza: (id, parche) => cambiarPieza(id, (p) => ({ ...p, config: { ...p.config, ...parche } })),
         reordenar: (ids) => {
@@ -163,13 +179,25 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
         },
         crearPieza: async (tipo, op = {}) => {
           const id = nuevoId();
-          setPiezas((ps) => [...ps, { id, tipo, orden: ps.length, nombre: '', config: op.config || {}, puesta: op.puesta || {}, duenoId: 1 }]);
+          setPiezas((ps) => [...ps, { id, tipo, orden: ps.length, nombre: '', config: op.config || {}, puesta: op.puesta || {}, duenoId: op.dentroDe || 1 }]);
           ensuciar(true);
           return id;
         },
         sacarPieza: async (id) => {
           // Su archivo queda en memoria (por si se deshace); al guardar va solo lo que se nombra.
-          setPiezas((ps) => ps.filter((p) => p.id !== id));
+          // Con lo que tenía adentro (las filas de una caja de la canción).
+          setPiezas((ps) => {
+            const fuera = new Set([id]);
+            let cambio = true;
+            while (cambio) {
+              cambio = false;
+              for (const p of ps) if (!fuera.has(p.id) && fuera.has(p.duenoId)) {
+                fuera.add(p.id);
+                cambio = true;
+              }
+            }
+            return ps.filter((p) => !fuera.has(p.id));
+          });
           ensuciar(true);
           return true;
         },
@@ -221,7 +249,7 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
           mapa.set(ruta, bytes);
           const id = nuevoId();
           const tipo = tipoDePieza(archivo.type || tipoDeNombre(archivo.name));
-          setPiezas((ps) => [...ps, { id, tipo, orden: ps.length, nombre: archivo.name, config: {}, puesta: op.puesta || {}, archivo: ruta, duenoId: 1 }]);
+          setPiezas((ps) => [...ps, { id, tipo, orden: ps.length, nombre: archivo.name, config: {}, puesta: op.puesta || {}, archivo: ruta, duenoId: op.dentroDe || 1 }]);
           ensuciar(true);
           return id;
         },

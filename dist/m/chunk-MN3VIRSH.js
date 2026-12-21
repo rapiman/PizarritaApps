@@ -1,0 +1,1 @@
+var r=new Map,o=new Map;function c(a,t){o.set(a,t),r.delete(a)}function s(a){let t=r.get(a),e=o.get(a);return!t&&e&&(t=e(),r.set(a,t)),t||(t=import(new URL(`assets/vendor/${a}.min.js`,document.baseURI).href),t.catch(()=>r.delete(a)),r.set(a,t)),t}var p=()=>s("lamejs");export{c as a,p as b};

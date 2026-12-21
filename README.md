@@ -3,10 +3,17 @@
 Programas de [Pizarrita System](https://pizarrita.wedwed.org) que funcionan solos, sin Pizarrita:
 se ponen en cualquier página con una etiqueta, un `.js` y un `.css`. Guardan en archivos.
 
+El `.js` es chico: baja lo demás (la carpeta `dist/m/`, junto a él) recién cuando hace falta, y solo
+lo del programa que se usa. Quien solo mira un documento que ya trae su resultado armado (el mp3 o
+el mp4) ve ese archivo, sin bajar el programa.
+
 | Programa | Qué hace | Guarda |
 |---|---|---|
 | `calculadora` | Calculadora con cinta | `.json` |
 | `editpro` | Pizarrita Edit Pro: editor de audio en vista de onda (cortar, pegar, fundidos, eco, al revés, grabar, velocidad, quitar el ruido, emparejar el volumen) | `.zip` con el audio original, las ediciones y el audio ya armado en mp3 |
+| `multipista` | Pizarrita Edit Pro multipista: varias pistas de audio, mixer, grabar, la mezcla en mp3 | `.zip` (o solo el proyecto, `.json`) |
+| `directorcut` | Pizarrita Director Cut: editor de video (clips, títulos, transiciones, efectos, dibujos), el mp4 armado en el navegador (Chrome o Edge) | `.zip` (o solo el proyecto, `.json`) |
+| `caja` | La caja de ritmos: sampler, instrumentos, patrones, playlist, mixer, plugins y canciones (cajas dentro de cajas) | `.zip` con los sonidos (o solo el proyecto, `.json`) |
 
 ## Uso
 
@@ -19,14 +26,15 @@ se ponen en cualquier página con una etiqueta, un `.js` y un `.css`. Guardan en
 <script src="dist/pz-app.js"></script>
 ```
 
-`dist/iconos.woff2` va en la misma carpeta que `dist/iconos.css`.
+`dist/iconos.woff2` va en la misma carpeta que `dist/iconos.css`, y `dist/m/` en la misma carpeta que
+`dist/pz-app.js`.
 
 ### Atributos
 
 | Atributo | Para qué |
 |---|---|
-| `programa` | Cuál: `calculadora` o `editpro`. |
-| `editar` | Sin él, solo se mira. |
+| `programa` | Cuál: `calculadora`, `editpro`, `multipista`, `directorcut` o `caja`. |
+| `editar` | Sin él, solo se mira: si el documento trae su resultado armado, se muestra ese archivo («Ver el proyecto» abre el programa). |
 | `archivo` | Dirección de un `.json` o `.zip` para abrir al empezar. |
 | `nombre` | El nombre del archivo que se baja al guardar. |
 | `idioma` | `es` o `en`. Sin él, el de la página (`<html lang>`) o el del navegador; lo que no es español va en inglés. |
@@ -71,7 +79,8 @@ está en `ORIGEN`. Los cambios se hacen allá, no acá: esto se vuelve a generar
 
 ## English
 
-Pizarrita programs that run on any web page, without Pizarrita: one tag, one `.js`, one `.css`.
+Pizarrita programs that run on any web page, without Pizarrita: one tag, one `.js`, one `.css`
+(the `.js` loads the rest from `dist/m/` only when needed).
 `<pz-app programa="editpro" editar></pz-app>` gives Pizarrita Edit Pro, an audio editor that saves
 a `.zip` with the original audio, the edits and the rendered mp3. Attributes, the `pz-guardar`
 event and the file format are described above. License: AGPL-3.0; full source in `fuente/`;

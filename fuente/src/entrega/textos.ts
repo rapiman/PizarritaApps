@@ -3,17 +3,37 @@
 // acá va solo el inglés, por clave: las mismas claves y traducciones de Pizarrita (tabla
 // `traducciones`) más las de la etiqueta (`pza_…`). Un programa nuevo en la entrega suma sus claves.
 import { EN_PROGRAMA } from './textosEditPro';
+import { EN_MULTIPISTA } from './textosMultipista';
+import { EN_CAJA } from './textosCaja';
 
 export type Idioma = 'es' | 'en';
 
 const EN: Record<string, string> = {
-  // Lo de la onda de Edit Pro, tal como está en Pizarrita.
+  // Lo del editor multipista y lo de la onda de Edit Pro, tal como está en Pizarrita.
+  ...EN_CAJA,
+  ...EN_MULTIPISTA,
   ...EN_PROGRAMA,
   // La etiqueta y el anfitrión «archivo».
   pza_abrir: 'Open',
   pza_guardar: 'Save',
+  pza_guardar_todo_ayuda: 'With the files inside (.zip)',
+  pza_guardar_proyecto: 'Save project only',
+  pza_guardar_proyecto_ayuda: 'Project only (.json): it names the files without carrying them',
+  pza_faltan: 'Some files of the project are missing:',
+  pza_buscar: 'Find the files…',
+  pza_cargando: 'Loading…',
+  pza_ver_proyecto: 'See the project',
+  // Edit Pro multipista (lo propio de la entrega; lo del editor viene de Pizarrita: textosMultipista.ts).
+  pzm_multipista: 'Pizarrita Edit Pro multitrack',
+  pzm_sin_audio: 'Open an audio file or a project to begin.',
+  pzm_leyendo: 'Reading the audio…',
+  // Director Cut (el mismo editor, con video).
+  pzd_directorcut: 'Pizarrita Director Cut',
+  pzd_sin_video: 'Open a video file or a project to begin.',
+  pzd_leyendo: 'Reading the video…',
   pza_no_leer: 'The file could not be read',
   pza_no_es: 'This is not a file from these programs',
+  pza_animacion: 'PizarrAnimator',
   pza_mas_nuevo: 'The file is from a newer version',
   pza_otro: 'The file belongs to another program',
   pza_no_bajo: 'The file could not be downloaded',
@@ -22,6 +42,8 @@ const EN: Record<string, string> = {
   pze_editpro: 'Pizarrita Edit Pro',
   pze_sin_audio: 'Open an audio file to begin.',
   pze_no_armo: 'The audio could not be built',
+  pze_sin_ruido: 'Built without removing the noise: that filter is not available here.',
+  pze_sin_nivel: 'Built without evening out the volume: that filter is not available here.',
   // La calculadora.
   calculadora: 'Calculator',
   calc_angulo: 'Degrees or radians',

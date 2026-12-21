@@ -48,6 +48,9 @@ export interface Pieza {
   puesta: Record<string, unknown>;
   /** De dónde se baja su archivo (sonido, video, imagen), si tiene. */
   archivo?: string;
+  /** Cómo se nombra su archivo adentro del documento ('archivos/tema.mp3'), si quien aloja lo guarda
+   *  así (el anfitrión «archivo»): no cambia entre una vez y otra, a diferencia de `archivo`. */
+  ruta?: string;
   /** Cuánto dura el archivo, en segundos, si se sabe. */
   duracion?: number;
   /** El documento donde está puesta (en una canción, la caja de esa fila). */
@@ -92,7 +95,7 @@ export interface DocumentoAnfitrion {
   guardarPieza(pieza: number, parche: Record<string, unknown>): void;
   reordenar(ids: number[]): void;
   /** Una pieza nueva adentro (un instrumento, una fila de un MIDI). Su número, o null. */
-  crearPieza(tipo: string, op?: { config?: Record<string, unknown>; puesta?: Record<string, unknown> }): Promise<number | null>;
+  crearPieza(tipo: string, op?: { config?: Record<string, unknown>; puesta?: Record<string, unknown>; dentroDe?: number }): Promise<number | null>;
   /** Sacarla de este documento (en Pizarrita va a la papelera). */
   sacarPieza(id: number): Promise<boolean>;
   /** EL ARCHIVO del documento (el audio, la imagen, el video), si tiene. Es el ORIGINAL: no se
@@ -120,7 +123,7 @@ export interface ArchivosAnfitrion {
   /** Que la persona elija archivos de su equipo. */
   elegir(op: { acepta: string; varios?: boolean }): Promise<File[]>;
   /** Guardar un archivo como pieza nueva del documento (en Pizarrita se sube). Su número, o null. */
-  agregar(archivo: File, op?: { puesta?: Record<string, unknown>; recorte?: [number, number] }): Promise<number | null>;
+  agregar(archivo: File, op?: { puesta?: Record<string, unknown>; recorte?: [number, number]; dentroDe?: number }): Promise<number | null>;
   /** El contenido del archivo de una pieza (un clip, una capa, un sonido); null si no tiene. */
   leer?(pieza: number): Promise<Blob | null>;
   /** UN ARCHIVO POR SU NOMBRE (2026-11-23): el contenido de un archivo que el documento nombra en
@@ -181,6 +184,105 @@ export interface PreferenciasAnfitrion {
 export interface LugaresAnfitrion {
   tocar(lugar: string): void;
   nuevos(): ReadonlySet<string>;
+}
+
+// LAS HERRAMIENTAS DEL CONTENEDOR (2026-12-10, docs/anfitrion.md, «Qué es del programa y qué del
+// contenedor»; JP: «lo que es el programa debería ser propio de lo que hace»). Lo genérico que el
+// programa usa para hacer lo suyo y que pone quien lo aloja, corra donde corra (el navegador, el
+// servidor): el programa no sabe dónde. Cada una puede faltar; entonces el programa no ofrece lo que
+// depende de ella, y si el documento ya la pedía, arma sin ese paso y lo avisa. Quien aloja las pone
+// al arrancar en el kit (comun/herramientas.ts: `ponerHerramientas`), como el servidor.
+
+/** Un sonido decodificado, siempre en estéreo. */
+export interface Sonido {
+  izq: Float32Array;
+  der: Float32Array;
+  frecuencia: number;
+}
+
+/** Filtros de propósito general sobre un sonido. */
+export interface FiltrosSonido {
+  /** Quitar el ruido de fondo (en la página suelta: `afftdn` de FFmpeg, canvas/herramientas). */
+  ruido?(s: Sonido): Sonido;
+  /** Emparejar el nivel a -16 LUFS sin pasar de -1,5 dB de pico (`loudnorm` de FFmpeg). */
+  nivel?(s: Sonido): Sonido;
+}
+
+/** La medida de un video: ancho y alto en pantalla, y cuadros por segundo. */
+export interface MedidaVideo {
+  w: number;
+  h: number;
+  fps: number;
+}
+
+/** La tira de cuadros de un video, para la línea de tiempo: `n` cuadros de `ancho`×`alto`, uno cada
+ *  `cada` segundos, en filas de `columnas`, en una sola imagen. */
+export interface TiraCuadros {
+  cada: number;
+  n: number;
+  ancho: number;
+  alto: number;
+  columnas: number;
+  img: HTMLImageElement;
+}
+
+/** Un video abierto para leer sus cuadros. */
+export interface LectorVideo {
+  /** El cuadro del instante `t` (en segundos del archivo), o null. */
+  cuadro(t: number): Promise<HTMLCanvasElement | OffscreenCanvas | null>;
+  cerrar(): void;
+}
+
+/** Los picos de la onda de un audio: `hz` pares (mínimo, máximo) por segundo, de la mezcla a mono. */
+export interface PicosOnda {
+  hz: number;
+  dura: number;
+  p: Int8Array;
+}
+
+/** Leer medios. Las direcciones son las que el programa ya usa para mostrarlos. */
+export interface MediosContenedor {
+  picos?(direccion: string): Promise<PicosOnda | null>;
+  medida?(direccion: string): Promise<MedidaVideo | null>;
+  tira?(direccion: string): Promise<TiraCuadros | null>;
+  abrirVideo?(contenido: Blob): Promise<LectorVideo | null>;
+  /** Un cuadro del video en el instante `t` (segundos del archivo), como imagen JPG. */
+  cuadroEn?(direccion: string, t: number): Promise<Blob | null>;
+}
+
+/** Lo que el programa entrega para que se codifique un video: un lienzo que él pinta cuadro a
+ *  cuadro (`pintar(t)`) y el sonido ya mezclado. */
+export interface PedidoVideo {
+  lienzo: HTMLCanvasElement | OffscreenCanvas;
+  fps: number;
+  /** En segundos. */
+  duracion: number;
+  pintar(t: number): Promise<void>;
+  sonido: Sonido | null;
+  alAvanzar?(fraccion: number): void;
+  cancelado?(): boolean;
+}
+
+/** Codificar. Falla con el mensaje 'sin_codificador' si aquí no se puede (a ese tamaño). */
+export interface CodificarContenedor {
+  mp4?(p: PedidoVideo): Promise<Blob>;
+}
+
+export interface HerramientasAnfitrion {
+  filtros?: FiltrosSonido;
+  medios?: MediosContenedor;
+  codificar?: CodificarContenedor;
+  /** De dónde se bajan los plugins WAM (la carpeta con `catalogo.json`), terminada en «/». Sin esto,
+   *  `wam/` junto a la página. Los plugins no viajan con el programa (JP, 2026-11-23). */
+  plugins?: string;
+  /** Las animaciones de PizarrAnimator (2026-12-21): el paquete para mirarla (dibujo/paqueteAnimacion.ts).
+   *  Pizarrita lo pide a su servidor; fuera de Pizarrita no hay, y la animación viaja en el documento. */
+  animaciones?: AnimacionesContenedor;
+}
+
+export interface AnimacionesContenedor {
+  /** Un `PaqueteAnimacion` (quien lo usa lo revisa con `esPaqueteAnimacion`), o null. */
+  paquete(idea: number, bolsa: number, config: string | null): Promise<unknown>;
 }
 
 export interface AvisosAnfitrion {

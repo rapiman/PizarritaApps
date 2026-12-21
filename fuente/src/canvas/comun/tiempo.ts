@@ -1,7 +1,7 @@
 // EL TIEMPO ESCRITO (2026-10-03, bloque G6 del progreso de los programas): las maneras de mostrar un
 // tiempo, en un solo lugar. Antes había diez copias (el reproductor, la onda, PizarriSound, Edit Pro,
 // la canción, la cita, las grabadoras…), algunas iguales y otras con detalles distintos.
-//   mmss(segundos)          → 3:07      (lo cumplido: hacia abajo; `redondear` para el más cercano)
+//   mmss(segundos)          → 3:07, o 1:03:07 desde una hora (lo cumplido: hacia abajo; `redondear` para el más cercano)
 //   mmssDec(segundos, dec)  → 3:07.25   (con decimales: la cita, 2; los editores, 3)
 //   hhmmss(milisegundos)    → 00:03:07  (el reloj de la grabadora)
 // Un tiempo que no es número, o negativo, se muestra como cero.
@@ -11,6 +11,8 @@ const dos = (n: number) => String(n).padStart(2, '0');
 
 export function mmss(segundos: number, op: { redondear?: boolean } = {}): string {
   const t = op.redondear ? Math.round(limpio(segundos)) : Math.floor(limpio(segundos));
+  // De una hora para arriba, h:mm:ss (2026-12-09, JP: «236:39» → «3:56:39»).
+  if (t >= 3600) return `${Math.floor(t / 3600)}:${dos(Math.floor(t / 60) % 60)}:${dos(t % 60)}`;
   return `${Math.floor(t / 60)}:${dos(t % 60)}`;
 }
 

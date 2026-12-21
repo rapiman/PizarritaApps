@@ -54,6 +54,9 @@ export interface EdicionOnda {
   direccion?: (archivo: string) => string;
   // Donde no hay multipista (fuera de Pizarrita, por ahora), no se ofrece pasar a esa vista.
   sinMultipista?: boolean;
+  // (2026-12-10) LOS FILTROS QUE EL CONTENEDOR NO TIENE (docs/anfitrion.md, «Qué es del programa y qué
+  // del contenedor»): no se ofrecen, salvo para apagarlos si el audio ya los traía. Sin esto, están todos.
+  faltan?: ReadonlySet<'ruido' | 'nivel'>;
   // (2026-11-23) BAJAR lo que suena como archivo suelto, en WAV o en mp3. Sin esto, no se ofrece.
   exportar?: (formato: 'wav' | 'mp3') => void;
   ediciones: EdicionesAudio;
@@ -1325,8 +1328,12 @@ export function PizarriSound({
         { texto: tr('ps_silencio', 'Silencio'), accion: silenciar, deshabilitado: !sel || !puedeEditar },
         { texto: tr('ps_invertir', 'Al revés'), accion: invertir, deshabilitado: !sel || !puedeEditar },
         { separador: true },
-        { texto: tr('audioruido', 'Limpiar el ruido de fondo'), accion: () => alternar('ruido'), marcado: !!ed.ruido, deshabilitado: !editar || procesando },
-        { texto: tr('audionivel', 'Emparejar el volumen'), accion: () => alternar('nivel'), marcado: !!ed.nivel, deshabilitado: !editar || procesando },
+        ...(!editar?.faltan?.has('ruido') || ed.ruido
+          ? [{ texto: tr('audioruido', 'Limpiar el ruido de fondo'), accion: () => alternar('ruido'), marcado: !!ed.ruido, deshabilitado: !editar || procesando }]
+          : []),
+        ...(!editar?.faltan?.has('nivel') || ed.nivel
+          ? [{ texto: tr('audionivel', 'Emparejar el volumen'), accion: () => alternar('nivel'), marcado: !!ed.nivel, deshabilitado: !editar || procesando }]
+          : []),
         {
           texto: tr('audiosilencios', 'Quitar el silencio del comienzo y del final'),
           accion: () => alternar('silencios'),

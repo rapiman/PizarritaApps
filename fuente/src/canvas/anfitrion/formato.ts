@@ -132,14 +132,23 @@ export function abrirPaquete(datos: Uint8Array, programa: string, t: Traducir = 
   return { documento, archivos };
 }
 
+/** ¿El documento nombra alguno de los archivos que trae? (Sin eso, guardarlo es un `.json` igual.) */
+export function nombraArchivos(p: Paquete): boolean {
+  const texto = JSON.stringify(p.documento);
+  return [...p.archivos.keys()].some((ruta) => texto.includes(JSON.stringify(ruta)));
+}
+
 export type Empacado = { datos: Uint8Array; tipo: 'application/zip' | 'application/json'; extension: 'zip' | 'json' };
 
-/** Deja el documento listo para guardar: `.json` si no nombra archivos, `.zip` si los nombra. */
-export function empacar(p: Paquete): Empacado {
+/** Deja el documento listo para guardar: `.json` si no nombra archivos, `.zip` si los nombra.
+ *  DOS TIPOS DE ARCHIVO (2026-12-10, JP: «tengamos dos tipos de archivo, con todo o solo el de
+ *  proyecto»): con `soloProyecto` sale siempre el `.json`, que nombra los archivos sin llevarlos; al
+ *  abrirlo, `faltantes` dice cuáles hay que buscar y `completar` los pone (por nombre). */
+export function empacar(p: Paquete, op: { soloProyecto?: boolean } = {}): Empacado {
   const texto = JSON.stringify(p.documento, null, 1);
   // Va lo que el documento todavía nombra (el original, el resultado, una pieza, un tramo).
   const nombrados = [...p.archivos.keys()].filter((ruta) => texto.includes(JSON.stringify(ruta)));
-  if (nombrados.length === 0) return { datos: strToU8(texto), tipo: 'application/json', extension: 'json' };
+  if (nombrados.length === 0 || op.soloProyecto) return { datos: strToU8(texto), tipo: 'application/json', extension: 'json' };
   const zip: Zippable = { [NOMBRE_DOCUMENTO]: [strToU8(texto), { level: 6 }] };
   // Audio, video e imágenes ya vienen comprimidos: se guardan tal cual, que es rápido.
   for (const ruta of nombrados) zip[ruta] = [p.archivos.get(ruta) as Uint8Array, { level: 0 }];
@@ -154,4 +163,37 @@ export function paqueteDesdeOriginal(programa: string, nombreArchivo: string, by
   const documento = documentoVacio(programa, nombreArchivo.replace(/\.[A-Za-z0-9]+$/, ''));
   documento.archivo = { ruta, tipo: tipo || tipoDeNombre(nombreArchivo), nombre: nombreArchivo };
   return { documento, archivos };
+}
+
+/** Las rutas que el documento nombra y que no vinieron con él (un proyecto guardado sin sus
+ *  archivos), con el nombre con que se las busca: el original del archivo o de la pieza, o el de la
+ *  ruta. El resultado no se busca: se vuelve a armar. */
+export function faltantes(p: Paquete): ArchivoAdentro[] {
+  const texto = JSON.stringify({ ...p.documento, resultado: undefined });
+  const conNombre = new Map<string, ArchivoAdentro>();
+  const anotar = (ruta: unknown, nombre: unknown, tipo?: unknown) => {
+    if (!rutaValida(ruta) || conNombre.has(ruta)) return;
+    conNombre.set(ruta, { ruta, nombre: typeof nombre === 'string' && nombre ? nombre : ruta.slice(CARPETA_ARCHIVOS.length), tipo: typeof tipo === 'string' && tipo ? tipo : tipoDeNombre(ruta) });
+  };
+  if (p.documento.archivo) anotar(p.documento.archivo.ruta, p.documento.archivo.nombre, p.documento.archivo.tipo);
+  for (const pz of p.documento.piezas) anotar(pz.archivo, pz.nombre);
+  // Lo que nombra la config (los tramos de un montaje) y no está en otro lado.
+  for (const m of texto.matchAll(/"(archivos\/[^"\\]+)"/g)) anotar(m[1], '');
+  return [...conNombre.values()].filter((a) => !p.archivos.has(a.ruta));
+}
+
+const sinTildes = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Pone en el paquete los archivos elegidos que corresponden a los que faltan (por su nombre, o por
+ *  el nombre que queda en la ruta). Devuelve cuántos puso. */
+export async function completar(p: Paquete, elegidos: { name: string; arrayBuffer(): Promise<ArrayBuffer> }[]): Promise<number> {
+  let puestos = 0;
+  for (const falta of faltantes(p)) {
+    const base = falta.ruta.slice(CARPETA_ARCHIVOS.length).toLowerCase();
+    const f = elegidos.find((e) => sinTildes(e.name) === sinTildes(falta.nombre)) || elegidos.find((e) => rutaLibre(new Map(), e.name).slice(CARPETA_ARCHIVOS.length).toLowerCase() === base);
+    if (!f) continue;
+    p.archivos.set(falta.ruta, new Uint8Array(await f.arrayBuffer()));
+    puestos += 1;
+  }
+  return puestos;
 }

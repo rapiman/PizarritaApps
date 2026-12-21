@@ -45,6 +45,9 @@ export interface Estilo {
   // El botón para bajar audios y videos (2026-09-28): el efectivo (heredado) y el de esta.
   boton_bajar: boolean;
   propio_bajar: boolean | null;
+  // Mostrar las reproducciones de cada audio y video (2026-11-23): lo mismo, heredado y propio.
+  ver_escuchas: boolean;
+  propio_escuchas: boolean | null;
   // La licencia de lo que se muestra (2026-09-28): la que rige (heredada) y la elegida en esta.
   licencia: string | null;
   propia_licencia: string | null;
@@ -99,6 +102,11 @@ function normalizar(fila: Record<string, unknown>): Estilo {
       fila.propio_bajar === null || fila.propio_bajar === undefined || fila.propio_bajar === ''
         ? null
         : fila.propio_bajar === true || fila.propio_bajar === 't' || fila.propio_bajar === 'true',
+    ver_escuchas: fila.ver_escuchas === true || fila.ver_escuchas === 't' || fila.ver_escuchas === 'true',
+    propio_escuchas:
+      fila.propio_escuchas === null || fila.propio_escuchas === undefined || fila.propio_escuchas === ''
+        ? null
+        : fila.propio_escuchas === true || fila.propio_escuchas === 't' || fila.propio_escuchas === 'true',
     licencia: (fila.licencia as string) || null,
     propia_licencia: (fila.propia_licencia as string) || null,
     luz: (fila.luz as string) || null,
@@ -538,6 +546,8 @@ export function previsualizar(parcial: Partial<Estilo> | null): void {
     propio_tema: null,
     boton_bajar: false,
     propio_bajar: null,
+    ver_escuchas: false,
+    propio_escuchas: null,
     licencia: null,
     propia_licencia: null,
     luz: null,

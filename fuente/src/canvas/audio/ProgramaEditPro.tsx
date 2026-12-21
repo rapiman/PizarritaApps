@@ -18,6 +18,7 @@ import { leerTempo } from './compas';
 import { armarArchivo, armarYGuardar, type Decodificados } from './armarAfuera';
 import { decodificar } from './armarAudio';
 import type { FormatoAudio, HiloArmar } from './hiloArmar';
+import { herramientas } from '../comun/herramientas';
 
 const SIN_VIVAS = new Set<string>();
 
@@ -56,6 +57,15 @@ export function ProgramaEditPro({ hilo }: { hilo?: HiloArmar | null }) {
   const [mensaje, setMensaje] = useState('');
   const decodificados = useRef<Decodificados>(new Map());
   const turno = useRef(0);
+  // Los filtros que el contenedor no tiene (docs/anfitrion.md, «Qué es del programa y qué del contenedor»).
+  const filtros = herramientas().filtros;
+  const faltan = new Set<'ruido' | 'nivel'>();
+  if (!filtros?.ruido) faltan.add('ruido');
+  if (!filtros?.nivel) faltan.add('nivel');
+  const avisarFaltan = (e: EdicionesAudio) => {
+    if (e.ruido && faltan.has('ruido')) ahora.current.avisos.atencion(t('pze_sin_ruido', 'Se armó sin limpiar el ruido: aquí no está ese filtro.'));
+    if (e.nivel && faltan.has('nivel')) ahora.current.avisos.atencion(t('pze_sin_nivel', 'Se armó sin emparejar el volumen: aquí no está ese filtro.'));
+  };
   const aplicar = (e: EdicionesAudio) => {
     doc.guardarConfig({ audio: e });
     setEstado('procesando');
@@ -64,6 +74,7 @@ export function ProgramaEditPro({ hilo }: { hilo?: HiloArmar | null }) {
     window.setTimeout(() => {
       void armarYGuardar(ahora.current, e, { hilo, formato: 'mp3' }, decodificados.current).then((error) => {
         if (mio !== turno.current) return;
+        if (!error) avisarFaltan(e);
         setEstado(error ? 'error' : undefined);
         setMensaje(error ? t('pze_no_armo', 'No se pudo armar el audio') : '');
       });
@@ -102,6 +113,7 @@ export function ProgramaEditPro({ hilo }: { hilo?: HiloArmar | null }) {
         alTempo: (tempo) => doc.guardarConfig({ tempo }),
         direccion: (archivo) => ahora.current.archivos.direccion?.(archivo) || '',
         sinMultipista: true,
+        faltan,
         exportar: (formato) => void exportar(formato),
         grabar: anfitrion.archivos.adjuntar
           ? async (grabacion, extension) => {

@@ -5,7 +5,7 @@
 // ffmpeg pasado a TypeScript.
 //
 // Son cuentas sobre Float32Array (pruebas/armarAudio.prueba.ts).
-import type { Sonido } from './armarAudio';
+import type { Sonido } from '../anfitrion/anfitrion';
 
 export const NIVEL_OBJETIVO = -16; // LUFS: el de la radio y los podcasts (el mismo del servidor)
 const PICO_MAX = Math.pow(10, -1.5 / 20);

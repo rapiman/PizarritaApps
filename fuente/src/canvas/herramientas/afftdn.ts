@@ -16,8 +16,8 @@
  *   · El original deja el primer instante entrando de a poco y pierde los últimos ~30 ms. Acá el
  *     audio entra y sale relleno con silencio, así que sale entero y del mismo largo.
  */
-import { fft } from './fft';
-import type { Sonido } from './armarAudio';
+import { fft } from '../comun/fft';
+import type { Sonido } from '../anfitrion/anfitrion';
 
 const C = Math.LN10 * 0.1;
 const RATIO = 0.98;

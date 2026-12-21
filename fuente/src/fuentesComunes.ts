@@ -7,7 +7,18 @@ import { descriptoresCss } from './fuenteAjuste';
 // video también, así que la página declara un `@font-face` por cada una (el navegador solo baja el
 // archivo de la que se usa). `sp_fuentes` con filtro '*' las trae todas, sin tope.
 
-export type FuenteComun = { fuente: number; nombre: string; archivo: string; escala?: number | null; interlineado?: number | null; ascenso?: number | null };
+export type FuenteComun = {
+  fuente: number;
+  nombre: string;
+  archivo: string;
+  escala?: number | null;
+  interlineado?: number | null;
+  ascenso?: number | null;
+  /** FUERA DE PIZARRITA (2026-12-21): de dónde se baja (y su negrita y su cursiva, si vienen), cuando
+   *  la fuente viaja dentro de un documento. Sin esto, `images/fuentes/<archivo>`. */
+  url?: string;
+  variantes?: { bold?: string; italic?: string; bolditalic?: string };
+};
 
 let lista: FuenteComun[] | null = null;
 let pedido: Promise<FuenteComun[]> | null = null;
@@ -33,6 +44,18 @@ function declarar(l: FuenteComun[]) {
   style.textContent = l
     .map((f) => {
       const seguro = f.archivo.replace(/[^A-Za-z0-9._-]/g, '');
+      // La que viaja en un documento: su dirección, tal cual (una del navegador).
+      if (f.url) {
+        const desde = (url: string, extra = '') =>
+          `@font-face { font-family: '${familiaDe(f.fuente)}'; src: url('${url.replace(/'/g, '%27')}') format('${formato(seguro)}');${extra}${descriptoresCss(f)} font-display: swap; }`;
+        const v = f.variantes || {};
+        return [
+          desde(f.url),
+          v.bold ? desde(v.bold, ' font-weight: 700;') : '',
+          v.italic ? desde(v.italic, ' font-style: italic;') : '',
+          v.bolditalic ? desde(v.bolditalic, ' font-weight: 700; font-style: italic;') : '',
+        ].filter(Boolean).join('\n');
+      }
       const cara = (archivo: string, extra = '') =>
         `@font-face { font-family: '${familiaDe(f.fuente)}'; src: url('images/fuentes/${archivo}') format('${formato(archivo)}');${extra}${descriptoresCss(f)} font-display: swap; }`;
       // Las normales traen su negrita y su cursiva de verdad (bin/fuentes_comunes.sh las copia al
@@ -81,6 +104,18 @@ export function cargarFuentesComunes(de_nuevo = false): Promise<FuenteComun[]> {
     });
   });
   return pedido;
+}
+
+/** Las fuentes que trae un documento (fuera de Pizarrita: un montaje con títulos), además de las que
+ *  haya: se declaran y quedan en la lista (las mismas por número, reemplazadas). */
+export function sumarFuentes(nuevas: FuenteComun[]): void {
+  if (!nuevas.length) return;
+  const porId = new Map((lista || []).map((f) => [f.fuente, f]));
+  for (const f of nuevas) if (f && f.fuente && f.archivo) porId.set(Number(f.fuente), f);
+  const l = [...porId.values()];
+  lista = l;
+  declarar(l);
+  avisos.forEach((a) => a(l));
 }
 
 // Que la fuente ya esté cargada (para dibujar con ella en un lienzo).

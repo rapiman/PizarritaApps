@@ -1,0 +1,1 @@
+var e=null;function n(r,o){return e?e.pedir(r,o):Promise.reject(new Error("sin servidor"))}function i(r,o){return e?e.consultar(r,o):Promise.reject(new Error("sin servidor"))}function t(r){return!!r&&!!r.error&&Number(r.error)!==0}export{n as a,i as b,t as c};
