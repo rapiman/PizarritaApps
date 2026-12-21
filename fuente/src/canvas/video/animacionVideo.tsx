@@ -20,6 +20,8 @@ import { herramientas } from '../comun/herramientas';
 import { configAnimacion } from '../dibujo/animadorComun';
 import { leerLienzo } from '../dibujo/dibujoComun';
 
+let escenas = 0;
+
 export type OpcionesAnimacion = {
   /** Repetir mientras dure (Director Cut); sin esto se queda en el último cuadro. */
   bucle?: boolean;
@@ -78,7 +80,9 @@ export class EscenaAnimacion {
     this.host.setAttribute('aria-hidden', 'true');
     Object.assign(this.host.style, { position: 'fixed', left: '-20000px', top: '0', width: '640px', pointerEvents: 'none', opacity: '0' });
     document.body.appendChild(this.host);
-    this.root = createRoot(this.host);
+    // Con su prefijo: los `id` de React (useId: los recortes de una imagen doblada) no chocan con los de
+    // la página ni con los de otra escena, que son otras raíces (2026-12-21).
+    this.root = createRoot(this.host, { identifierPrefix: `esc${++escenas}-` });
     this.listo = new Promise<void>((ok) => {
       let hecho = false;
       const fin = () => {

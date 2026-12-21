@@ -161,8 +161,11 @@ export function ProgramaMultipista({ video = false }: { video?: boolean }) {
     bajar: (contenido, nombre) => ahora.current.archivos.bajar(contenido, nombre),
   };
 
-  if (!original) return <div className="pze_vacio">{video ? t('pzd_sin_video', 'Abra un video o un proyecto para empezar.') : t('pzm_sin_audio', 'Abra un audio o un proyecto para empezar.')}</div>;
-  if (!(dura > 0)) return <div className="pze_vacio">{video ? t('pzd_leyendo', 'Leyendo el video…') : t('pzm_leyendo', 'Leyendo el audio…')}</div>;
+  // Sin original pero con montaje (un Director Cut armado solo con animaciones o dibujos, 2026-12-21): el
+  // editor trabaja sin pista principal, como en Pizarrita.
+  const conMontaje = !!(guardadoCrudo && typeof guardadoCrudo === 'object' && Array.isArray((guardadoCrudo as { pistas?: unknown }).pistas));
+  if (!original && !conMontaje) return <div className="pze_vacio">{video ? t('pzd_sin_video', 'Abra un video o un proyecto para empezar.') : t('pzm_sin_audio', 'Abra un audio o un proyecto para empezar.')}</div>;
+  if (original && !(dura > 0)) return <div className="pze_vacio">{video ? t('pzd_leyendo', 'Leyendo el video…') : t('pzm_leyendo', 'Leyendo el audio…')}</div>;
 
   const cfg = doc.config;
   return (
@@ -171,8 +174,8 @@ export function ProgramaMultipista({ video = false }: { video?: boolean }) {
         modoAudio={!video}
         idea={doc.id}
         bolsa={0}
-        titulo={doc.nombre || original.nombre}
-        principal={{ f: original.url, dura }}
+        titulo={doc.nombre || original?.nombre || ''}
+        principal={{ f: original?.url || '', dura: original ? dura : 0 }}
         fuentes={fuentes}
         guardado={traducir(cfg[clave], aDireccion)}
         puedeEditar={anfitrion.sesion.permisos.editar}

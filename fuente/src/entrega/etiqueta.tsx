@@ -219,6 +219,7 @@ function Marco({ el, programa, inicial, editar, textos }: { el: HTMLElement; pro
   );
 }
 
+let etiquetas = 0;
 class PzApp extends HTMLElement {
   private raiz: Root | null = null;
 
@@ -237,7 +238,8 @@ class PzApp extends HTMLElement {
     const plugins = this.getAttribute('plugins');
     if (plugins) ponerHerramientas({ plugins });
     const montar = (inicial: Paquete) => {
-      this.raiz = createRoot(this);
+      // Cada etiqueta, su prefijo: varias en la misma página no repiten los `id` de React (2026-12-21).
+      this.raiz = createRoot(this, { identifierPrefix: `pza${++etiquetas}-` });
       this.raiz.render(<Marco el={this} programa={programa} inicial={inicial} editar={editar} textos={textos} />);
     };
     const archivo = this.getAttribute('archivo');
