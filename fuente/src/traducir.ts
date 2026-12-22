@@ -44,6 +44,15 @@ export function ConIdioma({ children }: { children: ReactElement }): ReactElemen
   return cloneElement(children);
 }
 
+// EL IDIOMA DE LAS FECHAS (2026-12-22): el elegido, no el del navegador. Si es el mismo idioma va
+// `undefined`, para conservar la región del navegador (es-CL y es-ES escriben distinto). Tampoco se
+// toca en mapudungun, que no tiene formato, ni en la página suelta, que no pone `window.idioma`.
+export function idiomaFechas(): string | undefined {
+  const i = ((window as unknown as { idioma?: string }).idioma || '').toLowerCase();
+  if (!i || i === 'arn' || (navigator.language || '').toLowerCase().startsWith(i)) return undefined;
+  return i;
+}
+
 // `tema` es casi siempre 'interfaz' —los textos de la interfaz— pero la tabla tiene
 // otros: 'privacidad' guarda las etiquetas de los cuatro niveles de acceso, con el
 // número como palabra.
