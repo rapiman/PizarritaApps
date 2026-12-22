@@ -664,13 +664,16 @@ export function usePintarEditor(p: EntraPintarEditor) {
     if (!exportar) return;
     setBajando(true);
     motor.current?.parar();
-    setAviso(
-      modoAudio
-        ? tr('ev_bajando_mp3', 'Armando el .mp3 de la mezcla; la descarga empieza sola cuando esté lista…')
-        : tr('ev_bajando', 'Armando el .mp4 de lo que se ve; la descarga empieza sola cuando esté listo…'),
-    );
+    const armando = modoAudio
+      ? tr('ev_bajando_mp3', 'Armando el .mp3 de la mezcla; la descarga empieza sola cuando esté lista…')
+      : tr('ev_bajando', 'Armando el .mp4 de lo que se ve; la descarga empieza sola cuando esté listo…');
+    setAviso(armando);
     void conTitulosDibujados(conSubtitulosGrabados(pr))
-      .then((proyecto) => exportar(modoAudio ? aplanarMixer(proyecto) : proyecto, { nombre: titulo, ...(modoAudio ? { formato: 'mp3' as const } : {}) }))
+      .then((proyecto) => {
+        // Dibujar una animación pone su propio aviso («48 de 60») y quedaba ahí mientras armaba el servidor.
+        setAviso(armando);
+        return exportar(modoAudio ? aplanarMixer(proyecto) : proyecto, { nombre: titulo, ...(modoAudio ? { formato: 'mp3' as const } : {}) });
+      })
       .then(() => setAviso(''))
       .catch((e: Error) => setAviso(e?.message || tr('arch_no_exporto', 'No se pudo exportar')))
       .finally(() => setBajando(false));

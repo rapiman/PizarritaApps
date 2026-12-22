@@ -142,6 +142,8 @@ export const CSS_EDITOR_VIDEO = `
 .ev_cab_nombre { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ev-apagado); }
 .ev_cab .ev_btn { padding: 0 3px; font-size: 11px; }
 .ev_casetera_onda { flex: none; display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-top: 1px solid var(--ev-borde); flex-wrap: wrap; }
+/* Con la letra de su barra (gris clara en todos los temas), no la del editor: de noche no se leía. */
+.ev_casetera_onda.ps_cara_cooledit .ev_cuadros, .ev_casetera_onda.ps_cara_cooledit .ev_cuadros b { color: inherit; }
 .ev_casetera_onda.ev_casetera_arriba { border-top: 0; border-bottom: 1px solid var(--ev-borde); }
 .ev_mixer_abajo { flex: none; position: relative; display: flex; flex-direction: column; overflow: auto; padding-top: 5px; border-top: 1px solid var(--ev-borde); background: var(--ev-panel); }
 .ev_mixer_abajo > .ev_divisor_mixer { position: absolute; top: 0; left: 0; right: 0; }
@@ -222,6 +224,7 @@ export const CSS_EDITOR_VIDEO = `
 /* LOS TEMAS WEB (2026-09-30, JP: «cámbialos»): los colores del tema (fondo, hoja, mensajes, letra,
    línea y resaltado) en vez del gris oscuro. */
 .ev_ventana.ev_web {
+  scrollbar-color: color-mix(in srgb, var(--letra, #fff) 35%, transparent) transparent;
   --ev-fondo: color-mix(in srgb, var(--fondo, #1e1f22) 92%, var(--letra, #fff));
   --ev-panel: color-mix(in srgb, var(--fondo, #2a2c30) 84%, var(--letra, #fff));
   --ev-borde: color-mix(in srgb, var(--letra, #fff) 22%, var(--fondo, #000));
