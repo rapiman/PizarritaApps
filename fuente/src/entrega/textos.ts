@@ -23,6 +23,8 @@ const EN: Record<string, string> = {
   pza_buscar: 'Find the files…',
   pza_cargando: 'Loading…',
   pza_ver_proyecto: 'See the project',
+  pza_descartar: 'There are unsaved changes. Discard them and open the other file?',
+  pza_sin_plugins: 'Instruments and effects that are plugins make no sound here: this page does not have them.',
   // Edit Pro multipista (lo propio de la entrega; lo del editor viene de Pizarrita: textosMultipista.ts).
   pzm_multipista: 'Pizarrita Edit Pro multitrack',
   pzm_sin_audio: 'Open an audio file or a project to begin.',

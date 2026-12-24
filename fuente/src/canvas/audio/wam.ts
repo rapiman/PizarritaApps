@@ -146,6 +146,12 @@ export async function visiblesDe(id: string, estado: unknown): Promise<string[] 
   }
 }
 
+/** Quien aloja puede avisar que un plugin no cargó (fuera de Pizarrita no viajan: entrega/ventanas.tsx). */
+let avisoPlugin: ((id: string) => void) | null = null;
+export function ponerAvisoPlugin(f: ((id: string) => void) | null): void {
+  avisoPlugin = f;
+}
+
 // Una instancia nueva del plugin, con su estado si lo hay. Si el plugin no carga, null
 // (la cadena lo saltea y el sonido pasa seco).
 export async function crearPlugin(id: string, estado?: unknown): Promise<InstanciaWam | null> {
@@ -156,6 +162,7 @@ export async function crearPlugin(id: string, estado?: unknown): Promise<Instanc
     return inst;
   } catch (e) {
     console.warn('[wam] no cargó', id, e);
+    avisoPlugin?.(id);
     return null;
   }
 }

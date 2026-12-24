@@ -14,6 +14,7 @@ el mp4) ve ese archivo, sin bajar el programa.
 | `multipista` | Pizarrita Edit Pro multipista: varias pistas de audio, mixer, grabar, la mezcla en mp3 | `.zip` (o solo el proyecto, `.json`) |
 | `directorcut` | Pizarrita Director Cut: editor de video (clips, títulos, transiciones, efectos, dibujos), el mp4 armado en el navegador (Chrome o Edge) | `.zip` (o solo el proyecto, `.json`) |
 | `caja` | La caja de ritmos: sampler, instrumentos, patrones, playlist, mixer, plugins y canciones (cajas dentro de cajas) | `.zip` con los sonidos (o solo el proyecto, `.json`) |
+| `animacion` | PizarrAnimator de solo mirar: una animación exportada desde Pizarrita, en bucle; un clic la detiene | No guarda: muestra el `.json` de `archivo` |
 
 ## Uso
 
@@ -33,12 +34,22 @@ el mp4) ve ese archivo, sin bajar el programa.
 
 | Atributo | Para qué |
 |---|---|
-| `programa` | Cuál: `calculadora`, `editpro`, `multipista`, `directorcut` o `caja`. |
+| `programa` | Cuál: `calculadora`, `editpro`, `multipista`, `directorcut`, `caja` o `animacion`. |
 | `editar` | Sin él, solo se mira: si el documento trae su resultado armado, se muestra ese archivo («Ver el proyecto» abre el programa). |
 | `archivo` | Dirección de un `.json` o `.zip` para abrir al empezar. |
 | `nombre` | El nombre del archivo que se baja al guardar. |
 | `idioma` | `es` o `en`. Sin él, el de la página (`<html lang>`) o el del navegador; lo que no es español va en inglés. |
-| `plugins` | De dónde bajan los plugins de audio (WAM), para los programas que los usan. No viajan con la entrega. |
+| `plugins` | De dónde bajan los plugins de audio (WAM), para los programas que los usan. No viajan con la entrega: sin esto, los instrumentos y efectos que son plugins no suenan (los samplers sí), y la página lo avisa. |
+
+### En la página
+
+- Los menús, las ventanas (mixer, piano roll, plugins) y los avisos cuelgan de un `<div class="pza_fuera">`
+  al final de la página, con la hoja de la etiqueta; los estilos de la página no entran.
+- La etiqueta se puede cambiar de lugar sin perder el trabajo. Sacarla de la página lo cierra.
+- Con cambios sin guardar, avisa antes de abrir otro archivo o de salir de la página.
+- Si `dist/` está en otro sitio (otro dominio), ese sitio tiene que dar permiso con la cabecera
+  `Access-Control-Allow-Origin`: la etiqueta baja módulos. Si no se puede, lo dice en su lugar.
+- El mp4 de Director Cut lleva el sonido en AAC, o en Opus donde el navegador no codifica AAC (Chrome en Linux).
 
 ### Guardar
 

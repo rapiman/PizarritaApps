@@ -259,6 +259,8 @@ export interface PedidoVideo {
   duracion: number;
   pintar(t: number): Promise<void>;
   sonido: Sonido | null;
+  /** Este navegador no sabe codificar sonido: el video va a salir mudo. */
+  alQuedarMudo?(): void;
   alAvanzar?(fraccion: number): void;
   cancelado?(): boolean;
 }

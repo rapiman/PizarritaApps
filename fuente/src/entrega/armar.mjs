@@ -39,11 +39,12 @@ const etiqueta = await build({
 const entrada = readdirSync(trozos).find((n) => /^etiqueta-[A-Z0-9]+\.js$/.test(n));
 if (!entrada) throw new Error('armar: no salió la etiqueta');
 // EL CARGADOR: un script común (no un módulo), para que la página lo ponga como siempre. Baja la
-// etiqueta desde su misma carpeta; la etiqueta baja lo demás.
+// etiqueta desde su misma carpeta; la etiqueta baja lo demás. Si no se puede (otro sitio que no da permiso,
+// CORS), lo dice en el lugar de la etiqueta: si no, quedaba un hueco sin explicación.
 writeFileSync(
   join(destino, 'pz-app.js'),
   '/* pz-app (Pizarrita, AGPL-3.0): baja la etiqueta y, cuando hacen falta, sus trozos (m/). */\n' +
-    `(function(){var s=document.currentScript,b=s&&s.src?s.src:location.href;import(new URL("m/${entrada}",b).href).catch(function(e){console.error("pz-app:",e)})})();\n`,
+    `(function(){var s=document.currentScript,b=s&&s.src?s.src:location.href;import(new URL("m/${entrada}",b).href).catch(function(e){console.error("pz-app:",e);document.querySelectorAll("pz-app").forEach(function(x){if(!x.childNodes.length)x.textContent="pz-app: no se pudo cargar el programa / the program could not be loaded"})})})();\n`,
 );
 
 if (metafile) {

@@ -38,10 +38,12 @@ const sinPagina: Pagina = {
 
 let pagina: Pagina = sinPagina;
 
-/** Lo llama quien aloja los programas al arrancar; `null` vuelve a «sin página». */
-export function ponerPagina(p: Pagina | null): void {
-  pagina = p || sinPagina;
+/** Lo llama quien aloja los programas al arrancar (lo que no ponga queda como sin página); `null` vuelve a «sin página». */
+export function ponerPagina(p: Partial<Pagina> | null): void {
+  pagina = { ...sinPagina, ...p };
 }
+/** ¿Hay una pizarrita madre a la que volver? (Fuera de Pizarrita, no.) */
+export const hayPadre = (): boolean => pagina.volverAlPadre !== sinPagina.volverAlPadre;
 
 export const recargarTablero = (): void => pagina.recargarTablero();
 export const rellenarIdeas = (): void => pagina.rellenarIdeas();

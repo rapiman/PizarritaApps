@@ -68,6 +68,9 @@ export function ProgramaEditPro({ hilo }: { hilo?: HiloArmar | null }) {
   };
   const aplicar = (e: EdicionesAudio) => {
     doc.guardarConfig({ audio: e });
+    armar(e);
+  };
+  const armar = (e: EdicionesAudio) => {
     setEstado('procesando');
     const mio = (turno.current += 1);
     // Un respiro antes de armar, para que se alcance a ver «procesando» (sin hilo, armar ocupa la página).
@@ -80,6 +83,14 @@ export function ProgramaEditPro({ hilo }: { hilo?: HiloArmar | null }) {
       });
     }, 30);
   };
+
+  // UN PROYECTO ABIERTO SIN SU RESULTADO (se guardó «solo el proyecto»): se vuelve a armar.
+  useEffect(() => {
+    const e = (doc.config.audio || {}) as EdicionesAudio;
+    if (!original || doc.resultado || !Object.keys(e).some((k) => k !== 'orig')) return;
+    armar(e);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // BAJAR lo que suena: si ya está armado en ese formato, tal cual; si no, se arma en ese formato.
   const exportar = async (formato: FormatoAudio) => {

@@ -55,8 +55,9 @@ export const AnfitrionArchivo = forwardRef<ManejoArchivo, { opciones: OpcionesAr
   const [config, setConfig] = useState<Record<string, unknown>>(inicial.config);
   // Las piezas se guardan con la RUTA de su archivo; al programa le llegan con la dirección.
   const [piezas, setPiezas] = useState<Pieza[]>(inicial.piezas);
+  // Un resultado que no viaja (se guardó «solo el proyecto») no cuenta: el programa lo vuelve a armar.
   const [original] = useState<ArchivoAdentro | undefined>(inicial.archivo);
-  const [resultado, setResultado] = useState<ArchivoAdentro | undefined>(inicial.resultado);
+  const [resultado, setResultado] = useState<ArchivoAdentro | undefined>(inicial.resultado && opciones.archivos?.has(inicial.resultado.ruta) ? inicial.resultado : undefined);
   const prefs = useRef<Record<string, unknown>>({ ...inicial.preferencias });
   const ahora = useRef({ config, piezas, resultado, opciones });
   ahora.current = { config, piezas, resultado, opciones };

@@ -3,6 +3,7 @@ import type { Vigia } from '../caja/grabarCurvas';
 import { gestoDe, llavePista, type GestoPerilla, type GrabarPerillas } from '../caja/autoCaja';
 import { tr } from '../../traducir';
 import { abrirDialogo, cerrarDialogo } from '../../dialogo';
+import { avisarAtencion as avisarPagina } from '../comun/pagina';
 import { islaAbierta } from '../comun/islas';
 import { interaccion } from '../comun/interaccion';
 import { Perilla } from './Perilla';
@@ -112,7 +113,11 @@ function useFuente(): FuenteMezclador | null {
 // EL AVISO de la página, con nivel «atención» (el mismo que usa sesion.js).
 export function avisarAtencion(texto: string): void {
   const el = document.getElementById('mensaje_error');
-  if (!el) return;
+  if (!el) {
+    // Fuera de Pizarrita no está esa ventana: avisa quien aloja (comun/pagina.ts).
+    avisarPagina(texto);
+    return;
+  }
   el.classList.remove('todomal', 'todobien');
   el.classList.add('todoaviso');
   const t = el.querySelector('.texto');
@@ -447,7 +452,7 @@ export function abrirPlugin(p: PluginAbierto): void {
   document.getElementById('ventana_plugin')?.classList.toggle('pl_studios', !!p.deCaja);
   const t = document.querySelector('#ventana_plugin .pz-dialogo-titulo');
   if (t) t.textContent = p.titulo;
-  abrirDialogo('ventana_plugin');
+  abrirDialogo('ventana_plugin', p.titulo);
 }
 function cerrarPlugin(): void {
   pluginAbierto = null;

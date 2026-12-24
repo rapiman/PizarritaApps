@@ -18,7 +18,19 @@ type W = {
   cerrarDialogo?: (id: string) => void;
 };
 
-export function abrirDialogo(id: string): void {
+// FUERA DE PIZARRITA la página no trae las cajas de estas ventanas: quien aloja los programas pone
+// cómo se abren y se cierran (entrega/ventanas.tsx, 2026-12-24). `titulo`: el de la barra, si lo hay.
+type Dialogos = { abrir: (id: string, titulo?: string) => void; cerrar: (id: string) => void };
+let dialogos: Dialogos | null = null;
+export function ponerDialogos(d: Dialogos | null): void {
+  dialogos = d;
+}
+
+export function abrirDialogo(id: string, titulo?: string): void {
+  if (dialogos) {
+    dialogos.abrir(id, titulo);
+    return;
+  }
   const w = window as unknown as W;
   if (w.abrirDialogo) {
     w.abrirDialogo(id);
@@ -32,6 +44,10 @@ export function abrirDialogo(id: string): void {
 }
 
 export function cerrarDialogo(id: string): void {
+  if (dialogos) {
+    dialogos.cerrar(id);
+    return;
+  }
   const w = window as unknown as W;
   if (w.cerrarDialogo) {
     w.cerrarDialogo(id);

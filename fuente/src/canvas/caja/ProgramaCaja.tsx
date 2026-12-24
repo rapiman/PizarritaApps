@@ -11,7 +11,7 @@
 // Sin el browser de otras cajas y sin tiempo real.
 //
 // No importa nada de Pizarrita (pruebas/fronteras.prueba.ts).
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAnfitrion, type Anfitrion, type Pieza } from '../anfitrion/anfitrion';
 import type { IdeaData } from '../idea/types';
 import { CajaRitmos } from './CajaRitmos';
@@ -40,11 +40,28 @@ function filaDe(p: Pieza): IdeaData {
   } as IdeaData;
 }
 
+// VARIAS CAJAS EN LA MISMA PÁGINA (2026-12-24): el mixer y el piano roll reconocen a su caja por la
+// llave, y afuera todos los documentos son el 1. La primera caja es la 1, la segunda la 2…
+const enUso = new Set<number>();
+function useCual(): number {
+  const [cual] = useState(() => {
+    let n = 1;
+    while (enUso.has(n)) n += 1;
+    enUso.add(n);
+    return n;
+  });
+  useEffect(() => {
+    enUso.add(cual);
+    return () => void enUso.delete(cual);
+  }, [cual]);
+  return cual;
+}
+
 type PropsCaja = Parameters<typeof CajaRitmos>[0];
 
 /** Lo que una caja (la del documento o una de adentro) le pide a quien la contiene. `dueno`: 1 para la del
- *  documento, o el número de la caja de adentro. */
-function propsDeCaja(a: Anfitrion, dueno: number, cfg: ConfigRitmo, guardarCaja: (patch: Partial<ConfigRitmo>) => void): Omit<PropsCaja, 'filas'> {
+ *  documento, o el número de la caja de adentro; `cual`, el de la caja en la página. */
+function propsDeCaja(a: Anfitrion, dueno: number, cual: number, cfg: ConfigRitmo, guardarCaja: (patch: Partial<ConfigRitmo>) => void): Omit<PropsCaja, 'filas'> {
   const doc = a.documento;
   const editar = a.sesion.permisos.editar;
   const dentroDe = dueno === 1 ? undefined : dueno;
@@ -82,7 +99,7 @@ function propsDeCaja(a: Anfitrion, dueno: number, cfg: ConfigRitmo, guardarCaja:
     borrarFila: editar ? async (h) => void (await doc.sacarPieza(Number(h.idea))) : undefined,
     agregarSonidoFila: editar ? async (archivo, puesta) => (await agregarSonidoFila(archivo, puesta)) > 0 : undefined,
     idCaja: dueno === 1 ? doc.id : dueno,
-    llaveCaja: dueno === 1 ? `pz-caja-${doc.id}` : `pz-caja-${doc.id}-${dueno}`,
+    llaveCaja: `pz-caja${cual > 1 ? cual : ''}-${doc.id}${dueno === 1 ? '' : `-${dueno}`}`,
     adentro: true,
   };
 }
@@ -105,7 +122,8 @@ export function ProgramaCaja() {
       }
     : undefined;
   const juego = doc.juego;
-  const base = propsDeCaja(anfitrion, 1, cfg, guardarCaja);
+  const cual = useCual();
+  const base = propsDeCaja(anfitrion, 1, cual, cfg, guardarCaja);
 
   // Adentro de una caja de la canción: sus filas son las piezas dentro de ella.
   const [abierta, setAbierta] = useState<number | null>(null);
@@ -118,7 +136,7 @@ export function ProgramaCaja() {
         <button type="button" className="pza_boton pzc_salir" onClick={() => setAbierta(null)}>
           <i className="bi bi-arrow-left" aria-hidden="true"></i> {t('ritmo_m_salir', 'Salir de la caja')}
         </button>
-        <CajaRitmos key={caja.id} filas={hijosDe(caja.id).filter(esFilaDeCaja)} {...propsDeCaja(anfitrion, caja.id, cfgCaja, guardarHija)} titulo={caja.nombre} />
+        <CajaRitmos key={caja.id} filas={hijosDe(caja.id).filter(esFilaDeCaja)} {...propsDeCaja(anfitrion, caja.id, cual, cfgCaja, guardarHija)} titulo={caja.nombre} />
       </div>
     );
   }

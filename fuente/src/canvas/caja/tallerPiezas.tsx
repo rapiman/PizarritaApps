@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { raizFuera } from '../comun/raizFuera';
 import { createPortal } from 'react-dom';
 import { tr } from '../../traducir';
 import { cargarSonido, type MotorRitmo } from './ritmoAudio';
@@ -148,7 +149,7 @@ export function DialogoSonido({
         </div>
       </div>
     </div>,
-    document.body,
+    raizFuera(),
   );
 }
 

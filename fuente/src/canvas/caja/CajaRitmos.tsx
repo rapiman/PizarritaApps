@@ -64,6 +64,7 @@ import { useMenusCaja } from './cajaMenus';
 import { useTecladoCaja } from './cajaTeclado';
 import { ElegirFigura, ElegirPatron, Fila } from './cajaPiezas';
 import { volverAlPadre } from '../comun/pagina';
+import { hayServidor } from '../comun/servidor';
 import { guardarDisposicion, leerDisposicion, ideaDeLlave } from '../comun/disposicion';
 import { usePreferencia } from '../comun/preferencias';
 // LA CAJA DE RITMOS, en la tarjeta.
@@ -1162,7 +1163,7 @@ export function CajaRitmos({
       {/* EL BROWSER, PEGADO A LA IZQUIERDA (JP, 2026-09-25: «no es una ventana sino un panel
           siempre pegado»), como el de FL: desde la barra hasta abajo, con su ancho. Debajo de
           todas las ventanas. */}
-      {adentro && !soloRejilla && verNavegador &&
+      {adentro && !soloRejilla && verNavegador && hayServidor() &&
         (
           <>
             <div className="cr_navegador_panel cr_navegador_pegado" style={{ left: hueco, top: escArriba + hueco, bottom: hueco, width: anchoNav, zIndex: PANEL }}>
@@ -1273,7 +1274,7 @@ export function CajaRitmos({
           )}
           {adentro && <ElegirPatron completo cfg={cfg} filas={filas} disabled={!puedeTocar} guardarCaja={guardarCaja} guardarFilaBase={guardarFilaBase} />}
           <span className="cr_ventanas">
-            {adentro && boton('cr_mixer', tr('ritmo_navegador', 'Browser'), 'bi-folder2-open', () => setVerNavegador((v) => !v), false, verNavegador)}
+            {adentro && hayServidor() && boton('cr_mixer', tr('ritmo_navegador', 'Browser'), 'bi-folder2-open', () => setVerNavegador((v) => !v), false, verNavegador)}
             {boton('cr_mixer', tr('ritmo_playlist', 'Playlist'), 'bi-view-list', adentro ? alternarPlaylist : () => turnar('playlist'), false, adentro ? verPlaylist : panelAfuera === 'playlist')}
             {boton(
               'cr_mixer',
@@ -1407,6 +1408,12 @@ export function CajaRitmos({
       )}
       {/* LA PLAYLIST, adentro: una ventana aparte (`#ventana_playlist`). */}
       {nodoPlaylist && createPortal(playlist, nodoPlaylist)}
+      {/* Fuera de Pizarrita la página no trae esa ventana: es una de las que vuelan en el escritorio de la caja. */}
+      {adentro && !soloRejilla && !nodoPlaylist && verPlaylist && (
+        <VentanaFlotante titulo={tr('ritmo_playlist', 'Playlist')} clase="cr_flotante_playlist" ancho={760} agrandable alCerrar={() => setVerPlaylist(false)}>
+          {playlist}
+        </VentanaFlotante>
+      )}
       {adentro && !soloRejilla && (
         <div
           className="cr_escritorio"

@@ -28,7 +28,8 @@ import {
 } from './ritmoAudio';
 import { ConfigFila, configFila, filaMotor, sonidoEditable, editarSonidoDeFila, editarVideoDeFila, videoEditable, videoConMontaje, prestadaAjena, rotuloFila } from './cajaDatos';
 import { portapapelesFila, SIGUIENTE, AccionFila, esMia, esVideoFila, fuenteSonido } from './cajaDatos';
-import { recargarTablero, volverAlPadre } from '../comun/pagina';
+import { hayPadre, recargarTablero, volverAlPadre } from '../comun/pagina';
+import { hayServidor } from '../comun/servidor';
 import type { FuenteMezclador } from '../audio/Mezclador';
 
 export interface EntraMenusCaja {
@@ -358,7 +359,8 @@ export function useMenusCaja(p: EntraMenusCaja) {
     return !!v && v.getClientRects().length > 0;
   };
   const alternarPlaylist = () => {
-    if (!adentro) {
+    // Fuera de Pizarrita no está esa ventana en la página: la muestra la caja misma (CajaRitmos.tsx).
+    if (!adentro || !document.getElementById('ventana_playlist')) {
       setVerPlaylist((v) => !v);
       return;
     }
@@ -463,6 +465,8 @@ export function useMenusCaja(p: EntraMenusCaja) {
   const nombreParaTracker = (h: IdeaData) =>
     (leerConfig(h.configcopia) as ConfigFila).rotulo || String(leerConfig(h.config).nombre || '');
 
+  // El Browser muestra las cajas de las pizarritas: sin servidor (fuera de Pizarrita) no hay cuáles.
+  const itemNavegador = hayServidor() ? [{ texto: tr('ritmo_navegador', 'Browser'), accion: () => setVerNavegador((v) => !v), marcado: verNavegador }] : [];
   // EL MENÚ DE ARRIBA (adentro): lo que antes era un dibujo del tema, ahora de verdad.
   const menus: Menu[] = [
     {
@@ -482,8 +486,7 @@ export function useMenusCaja(p: EntraMenusCaja) {
         { separador: true },
         { texto: tr('ritmo_sampler', 'Agregar un sampler: un sonido como fila'), accion: agregarSampler, deshabilitado: !agregarSampler },
         { texto: tr('ritmo_instrumento', 'Agregar un instrumento como fila'), accion: agregarInstrumento, deshabilitado: !agregarInstrumento },
-        { separador: true },
-        { texto: tr('ritmo_m_salir', 'Salir de la caja'), accion: () => volverAlPadre() },
+        ...(hayPadre() ? [{ separador: true }, { texto: tr('ritmo_m_salir', 'Salir de la caja'), accion: () => volverAlPadre() }] : []),
       ],
     },
     {
@@ -516,7 +519,7 @@ export function useMenusCaja(p: EntraMenusCaja) {
     {
       nombre: tr('ritmo_m_ver', 'Ver'),
       items: [
-        { texto: tr('ritmo_navegador', 'Browser'), accion: () => setVerNavegador((v) => !v), marcado: verNavegador },
+        ...itemNavegador,
         { texto: tr('ritmo_playlist', 'Playlist'), accion: alternarPlaylist, marcado: verPlaylist },
         { texto: tr('ritmo_rack', 'Channel rack'), accion: () => setVerRack((v) => !v), marcado: verRack },
         { texto: tr('rollo_abrir', 'Piano roll'), accion: () => hElegidaMenu && abrirRollo(hElegidaMenu), deshabilitado: !hElegidaMenu || !claveRollo },
@@ -565,8 +568,7 @@ export function useMenusCaja(p: EntraMenusCaja) {
             { texto: tr('ritmo_playlist', 'Playlist'), accion: alternarPlaylist, marcado: verPlaylist },
             { texto: tr('ritmo_mixer', 'Mixer'), accion: () => fuenteMezclador && abrirMezclador(fuenteMezclador), deshabilitado: !fuenteMezclador || !puedeTocar },
         { texto: tr('ritmo_video', 'Video'), accion: alternarVideo, marcado: verVideo, deshabilitado: !adentro },
-            { separador: true },
-            { texto: tr('ritmo_navegador', 'Browser'), accion: () => setVerNavegador((v) => !v), marcado: verNavegador },
+            ...(itemNavegador.length ? [{ separador: true }, ...itemNavegador] : []),
             { separador: true },
             ...itemsVista,
           ],
@@ -587,8 +589,7 @@ export function useMenusCaja(p: EntraMenusCaja) {
             { texto: 'Hyper Editor', accion: () => setVerRack((v) => !v), marcado: verRack },
             { texto: tr('ritmo_mixer', 'Mixer'), accion: () => fuenteMezclador && abrirMezclador(fuenteMezclador), deshabilitado: !fuenteMezclador || !puedeTocar },
         { texto: tr('ritmo_video', 'Video'), accion: alternarVideo, marcado: verVideo, deshabilitado: !adentro },
-            { separador: true },
-            { texto: tr('ritmo_navegador', 'Browser'), accion: () => setVerNavegador((v) => !v), marcado: verNavegador },
+            ...(itemNavegador.length ? [{ separador: true }, ...itemNavegador] : []),
             { separador: true },
             ...itemsVista,
           ],

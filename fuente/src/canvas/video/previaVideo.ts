@@ -238,6 +238,13 @@ export class PreviaVideo {
 
   constructor(escena: HTMLDivElement) {
     this.escena = escena;
+  }
+  // hls.js se pide recién con el primer clip que lo necesita (un `.m3u8`): fuera de Pizarrita no hay
+  // ninguno ni está el archivo, y era un pedido perdido en la página que aloja.
+  private pideHls = false;
+  private traerHls() {
+    if (this.pideHls) return;
+    this.pideHls = true;
     void cargarHls().then((H) => {
       this.Hls = H;
       this.actualizar(true);
@@ -573,6 +580,7 @@ export class PreviaVideo {
       const activa = pistaActiva(this.pr, pista);
       if (!activa) continue;
       for (const c of pista.clips) {
+        if (hlsFaltante && esHls(c.f)) this.traerHls();
         if (c.en > t + ANTES || finClip(c) < t - DESPUES) continue;
         if (esHls(c.f) && hlsFaltante && !this.soportaHlsNativo()) continue; // espera a hls.js
         quedan.add(c.id);

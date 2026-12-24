@@ -4,6 +4,7 @@
 // navegación). BarraCaja.tsx se queda con el reloj y el medidor, que son de la caja; la ventana
 // flotante está en comun/VentanaFlotante.tsx. Desde el 2026-11-23 se importa de acá, sin re-exportar.
 import { useEffect, useRef, useState } from 'react';
+import { raizFuera } from './raizFuera';
 import { createPortal } from 'react-dom';
 import { MENU } from './capas';
 import { useMenusCaja, enEscritorio } from './escritorioCtx';
@@ -91,6 +92,18 @@ export function MenuPrograma({ menus, clase }: { menus: Menu[]; clase?: string }
   }, [abierto]);
   // Afuera o Esc lo cierran, y nada más (cerrarAfuera.ts; Esc no llega a la tarjeta ni al tablero).
   useCerrarAfuera(abierto !== null, [ref, lista], () => setAbierto(null));
+  // Esc, antes que nadie: el editor de video se queda con la tecla en la página y el menú seguía abierto.
+  useEffect(() => {
+    if (abierto === null) return undefined;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setAbierto(null);
+    };
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
+  }, [abierto]);
   if (menusPrograma === 'botones' && !menusArriba) {
     const m = pestana !== null ? menus[pestana] : undefined;
     return (
@@ -185,7 +198,7 @@ export function MenuPrograma({ menus, clase }: { menus: Menu[]; clase?: string }
               // EN PANTALLA COMPLETA (2026-10-21, JP: «en full pantalla no funciona el menú», GameEditor):
               // solo se ve lo que está dentro del elemento a pantalla completa, así que la lista se
               // cuelga de él cuando el menú vive ahí adentro
-              esc || (document.fullscreenElement && ref.current && document.fullscreenElement.contains(ref.current) ? document.fullscreenElement : document.body),
+              esc || (document.fullscreenElement && ref.current && document.fullscreenElement.contains(ref.current) ? document.fullscreenElement : raizFuera()),
             )}
         </div>
       ))}

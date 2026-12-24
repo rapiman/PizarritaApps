@@ -1,7 +1,7 @@
 // CODIFICAR UN MP4 EN EL NAVEGADOR (2026-12-10; JP: «armar el mp4 con WebCodecs», «Mediabunny»;
 // docs/anfitrion.md, «Qué es del programa y qué del contenedor»). El programa pinta cada cuadro en su
 // lienzo (`pedido.pintar(t)`) y trae el sonido ya mezclado; esto lo codifica en H.264 con WebCodecs, el
-// sonido en AAC, y Mediabunny (MPL-2.0) arma el .mp4. Es una herramienta que un contenedor puede poner
+// sonido en AAC (en Opus si el navegador no tiene AAC, como Chrome en Linux), y Mediabunny (MPL-2.0) arma el .mp4. Es una herramienta que un contenedor puede poner
 // (la página suelta la pone). No depende de lo que tarde el equipo en pintar: el video queda igual.
 import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, canEncodeAudio, canEncodeVideo } from 'mediabunny';
 import type { CodificarContenedor, PedidoVideo, Sonido } from '../anfitrion/anfitrion';
@@ -25,16 +25,27 @@ async function agregarSonido(audio: AudioBufferSource, son: Sonido, desde: numbe
   return desde + n;
 }
 
+/** El códec de sonido que este navegador sabe codificar, o null. */
+async function codecSonido(frecuencia: number): Promise<'aac' | 'opus' | null> {
+  for (const codec of ['aac', 'opus'] as const) {
+    if (await canEncodeAudio(codec, { numberOfChannels: 2, sampleRate: frecuencia }).catch(() => false)) return codec;
+  }
+  return null;
+}
+
 async function mp4(p: PedidoVideo): Promise<Blob> {
   if (!(p.duracion > 0)) throw new Error('vacio');
   const fps = Math.max(1, Math.min(60, Math.round(p.fps) || 25));
   if (!(await puede(p.lienzo.width, p.lienzo.height))) throw new Error('sin_codificador');
-  const son = p.sonido && p.sonido.izq.length > 0 && (await canEncodeAudio('aac').catch(() => false)) ? p.sonido : null;
+  const con = p.sonido && p.sonido.izq.length > 0 ? p.sonido : null;
+  const codec = con ? await codecSonido(con.frecuencia) : null;
+  const son = codec ? con : null;
+  if (con && !codec) p.alQuedarMudo?.();
 
   const salida = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
   const video = new CanvasSource(p.lienzo, { codec: 'avc', quality: QUALITY_HIGH });
   salida.addVideoTrack(video, { frameRate: fps });
-  const audio = son ? new AudioBufferSource({ codec: 'aac', quality: QUALITY_HIGH }) : null;
+  const audio = son && codec ? new AudioBufferSource({ codec, quality: QUALITY_HIGH }) : null;
   if (audio) salida.addAudioTrack(audio);
   await salida.start();
 

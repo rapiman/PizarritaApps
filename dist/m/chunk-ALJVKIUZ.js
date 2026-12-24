@@ -1,0 +1,1 @@
+import{a as r}from"./chunk-HTXIVH75.js";import{b as e}from"./chunk-EK7ODJWE.js";var n=e(r(),1),i=(0,n.createContext)(null);function t(){let o=(0,n.useContext)(i);if(!o)throw new Error("useAnfitrion: fuera de un anfitri\xF3n");return o}export{i as a,t as b};

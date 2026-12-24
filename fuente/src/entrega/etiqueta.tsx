@@ -21,16 +21,19 @@ import { ponerCargador } from '../canvas/comun/vendor';
 import { FILTROS_NAVEGADOR } from '../canvas/herramientas/filtros';
 import { ponerHerramientas } from '../canvas/comun/herramientas';
 import { CODIFICAR_PEREZOSO, MEDIOS_PEREZOSOS } from './herramientasPerezosas';
+import { ponerPagina } from '../canvas/comun/pagina';
+import { avisar } from './fuera';
 import { idiomaDe, textosDe } from './textos';
 
 // CADA PROGRAMA EN SU TROZO (2026-12-21; JP: «la idea era hacer que todo fuera más liviano»): la
 // etiqueta baja solo lo común (React, el anfitrión «archivo», los textos) y el programa que se pide,
 // cuando se pide. Los trozos están en `m/`, junto a pz-app.js (ver armar.mjs).
 const Calculadora = lazy(() => import('../canvas/programas/Calculadora').then((m) => ({ default: m.Calculadora })));
-const ProgramaCaja = lazy(() => import('../canvas/caja/ProgramaCaja').then((m) => ({ default: m.ProgramaCaja })));
+// La caja y el multipista, con sus ventanas (mixer, piano roll, plugin: ventanas.tsx).
+const ProgramaCaja = lazy(() => Promise.all([import('../canvas/caja/ProgramaCaja'), import('./ventanas')]).then(([m]) => ({ default: m.ProgramaCaja })));
 // PizarrAnimator de solo mirar: el paquete de la animación, en bucle (dibujo/ProgramaAnimacion.tsx).
 const ProgramaAnimacion = lazy(() => import('../canvas/dibujo/ProgramaAnimacion').then((m) => ({ default: m.ProgramaAnimacion })));
-const ProgramaMultipista = lazy(() => import('../canvas/video/ProgramaMultipista').then((m) => ({ default: m.ProgramaMultipista })));
+const ProgramaMultipista = lazy(() => Promise.all([import('../canvas/video/ProgramaMultipista'), import('./ventanas')]).then(([m]) => ({ default: m.ProgramaMultipista })));
 // Edit Pro con el hilo de la entrega (arma el audio sin ocupar la página); el hilo viaja en el mismo trozo.
 const EditProConHilo = lazy(() =>
   Promise.all([import('../canvas/audio/ProgramaEditPro'), import('./hilo')]).then(([m, h]) => ({ default: () => <m.ProgramaEditPro hilo={h.hiloDeLaEntrega()} /> })),
@@ -42,6 +45,9 @@ ponerCargador('lamejs', () => import('@breezystack/lamejs'));
 // LAS HERRAMIENTAS DE ESTE CONTENEDOR (docs/anfitrion.md, «Qué es del programa y qué del contenedor»).
 // Leer y armar video se baja cuando se usa (herramientasPerezosas.ts).
 ponerHerramientas({ filtros: FILTROS_NAVEGADOR, medios: MEDIOS_PEREZOSOS, codificar: CODIFICAR_PEREZOSO });
+
+// Los avisos de los programas, en la página que los aloja.
+ponerPagina({ avisarAtencion: avisar });
 
 const ABRE_VIDEO = { acepta: 'video/*,.mp4,.webm,.mov,.m4v', es: (f: File) => f.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name) };
 // Director Cut: el mismo editor que el multipista, con video (el mp4 se arma cuadro por cuadro con WebCodecs).
@@ -132,6 +138,13 @@ function Marco({ el, programa, inicial, editar, textos }: { el: HTMLElement; pro
     setSucio(false);
     setAviso('');
   };
+  // Salir de la página con cambios sin guardar: el navegador pregunta.
+  useEffect(() => {
+    if (!editar || !sucio) return undefined;
+    const alSalir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', alSalir);
+    return () => window.removeEventListener('beforeunload', alSalir);
+  }, [editar, sucio]);
   const buscarFaltantes = () => {
     const paq = pendiente;
     if (!paq) return;
@@ -144,6 +157,7 @@ function Marco({ el, programa, inicial, editar, textos }: { el: HTMLElement; pro
     campo.click();
   };
   const abrir = () => {
+    if (editar && sucio && !window.confirm(t('pza_descartar', 'Hay cambios sin guardar. ¿Descartarlos y abrir otro archivo?'))) return;
     const campo = document.createElement('input');
     campo.type = 'file';
     campo.accept = '.json,.zip,application/json,application/zip' + (p.abre ? ',' + p.abre.acepta : '');
@@ -222,8 +236,12 @@ function Marco({ el, programa, inicial, editar, textos }: { el: HTMLElement; pro
 let etiquetas = 0;
 class PzApp extends HTMLElement {
   private raiz: Root | null = null;
+  private pedido = 0;
 
   connectedCallback(): void {
+    // La página la cambió de lugar: sigue con lo que tenía.
+    if (this.raiz) return;
+    const pedido = (this.pedido += 1);
     const programa = this.getAttribute('programa') || '';
     const idioma = idiomaDe(this);
     const textos = textosDe(idioma);
@@ -238,6 +256,8 @@ class PzApp extends HTMLElement {
     const plugins = this.getAttribute('plugins');
     if (plugins) ponerHerramientas({ plugins });
     const montar = (inicial: Paquete) => {
+      // La sacaron de la página mientras bajaba el archivo.
+      if (pedido !== this.pedido || !this.isConnected) return;
       // Cada etiqueta, su prefijo: varias en la misma página no repiten los `id` de React (2026-12-21).
       this.raiz = createRoot(this, { identifierPrefix: `pza${++etiquetas}-` });
       this.raiz.render(<Marco el={this} programa={programa} inicial={inicial} editar={editar} textos={textos} />);
@@ -256,8 +276,13 @@ class PzApp extends HTMLElement {
   }
 
   disconnectedCallback(): void {
-    this.raiz?.unmount();
-    this.raiz = null;
+    // Cambiarla de lugar es sacarla y ponerla en el mismo momento: recién después se sabe si se fue.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.pedido += 1;
+      this.raiz?.unmount();
+      this.raiz = null;
+    });
   }
 }
 

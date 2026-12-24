@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { raizFuera } from '../comun/raizFuera';
 import { createPortal } from 'react-dom';
 import { tr } from '../../traducir';
 import { ctx } from '../audio/contextoAudio';
@@ -493,6 +494,6 @@ export function GrabarFila({
         )}
       </div>
     </div>,
-    document.body,
+    raizFuera(),
   );
 }

@@ -31,6 +31,7 @@ import { EscenaAnimacion } from './animacionVideo';
 import type { Herramienta } from './barraHerramientasVideo';
 import type { ContenedorEditor, ImagenesGuardadas, ImagenesParaGuardar } from './contenedorEditor';
 import type { Sonido as SonidoMezclado } from '../anfitrion/anfitrion';
+import { avisarAtencion } from '../comun/pagina';
 import { FuenteVideo, par, aBase64, estable, tieneWam, aplanarMixer } from './editorVideoComun';
 import { antes, despues } from './editorVideoComun';
 
@@ -559,7 +560,7 @@ export function usePintarEditor(p: EntraPintarEditor) {
     const sonido = conSonido() ? await capturarMezcla((f) => alAvanzar(f * 0.35)) : null;
     try {
       const { armarMp4 } = await import('./armarMp4');
-      return await armarMp4(pr, { ancho: salida.w, alto: salida.h, fps: fpsSalida, sonido, alAvanzar: (f) => alAvanzar((sonido ? 0.35 : 0) + f * (sonido ? 0.65 : 1)) });
+      return await armarMp4(pr, { ancho: salida.w, alto: salida.h, fps: fpsSalida, sonido, alQuedarMudo: () => avisarAtencion(tr('ev_mp4_mudo', 'Este navegador no puede guardar el sonido en el video: el .mp4 va sin sonido.')), alAvanzar: (f) => alAvanzar((sonido ? 0.35 : 0) + f * (sonido ? 0.65 : 1)) });
     } catch (e) {
       throw new Error((e as Error)?.message === 'sin_codificador' ? tr('ev_sin_webcodecs', 'Este navegador no puede armar el video (le falta WebCodecs con H.264).') : tr('ev_video_noarmo', 'No se pudo armar el video'));
     }

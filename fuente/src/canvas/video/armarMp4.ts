@@ -20,6 +20,8 @@ export type OpcionesVideo = {
   sonido: Sonido | null;
   /** El contenido de un archivo del proyecto (por defecto, se lo pide a su dirección). */
   leer?: (f: string) => Promise<Blob | null>;
+  /** El navegador no codifica sonido: el video sale mudo (hay que decirlo). */
+  alQuedarMudo?: () => void;
   alAvanzar?: (fraccion: number) => void;
   cancelado?: () => boolean;
 };
@@ -46,6 +48,7 @@ export async function armarMp4(pr: Proyecto, op: OpcionesVideo): Promise<Blob> {
         await comp.cuadro(t);
       },
       sonido: op.sonido,
+      alQuedarMudo: op.alQuedarMudo,
       alAvanzar: op.alAvanzar,
       cancelado: op.cancelado,
     });

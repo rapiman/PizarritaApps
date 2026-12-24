@@ -1,6 +1,7 @@
 // LAS PIEZAS DE LA CAJA DE RITMOS: la fila y los elegidores (salieron de CajaRitmos.tsx el 2026-10-05).
 
 import { OndaSonido, BotonBorrar } from './tallerPiezas';
+import { raizFuera } from '../comun/raizFuera';
 import { gestoDe, type GrabarPerillas } from './autoCaja';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -401,7 +402,7 @@ export function ElegirPatron({
           </button>
         </div>
         </div>,
-        escP || document.body,
+        escP || raizFuera(),
       )}
       {nombrando !== null && (
         <VentanaFlotante titulo={tr('ritmo_patron_nombre', 'Nombre del patrón')} alCerrar={() => setNombrando(null)} clase="cr_flotante_nombre" ancho={280}>

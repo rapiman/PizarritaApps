@@ -1,6 +1,7 @@
 // LA VENTANA FLOTANTE (2026-11-23: sale de caja/BarraCaja.tsx; es pieza común, la usan Edit Pro,
 // Director Cut, Shop Pro, la caja y los editores de 8 bits).
 import { useEffect, useRef, useState } from 'react';
+import { raizFuera } from './raizFuera';
 import { createPortal } from 'react-dom';
 import { alFrente, instalarFrente } from './frente';
 import { useEscritorio, enEscritorio } from './escritorioCtx';
@@ -60,11 +61,13 @@ export function VentanaFlotante({
       return null;
     }
   })();
-  const [ancho, setAncho] = useState(() => Math.min(guardado?.w ?? anchoInicial, Math.round(window.innerWidth * 0.95)));
+  // En el escritorio de un programa el lugar es el suyo: en una página ajena es más angosto que la pantalla.
+  const lugar = esc?.clientWidth || window.innerWidth;
+  const [ancho, setAncho] = useState(() => Math.min(guardado?.w ?? anchoInicial, Math.round(lugar * 0.95)));
   const [pos, setPos] = useState<{ x: number; y: number }>(() =>
     guardado
       ? { x: Math.min(guardado.x, window.innerWidth - 60), y: esc ? guardado.y : Math.min(guardado.y, window.innerHeight - 40) }
-      : { x: Math.max(20, Math.round(window.innerWidth / 2 - anchoInicial / 2)), y: esc ? 20 : 120 },
+      : { x: Math.max(lugar < anchoInicial + 40 ? 8 : 20, Math.round(lugar / 2 - anchoInicial / 2)), y: esc ? 20 : 120 },
   );
   const recordar = (p: { x: number; y: number }, w: number) => {
     guardarPref('ventana', cual, { x: p.x, y: p.y, w }, llave);
@@ -204,6 +207,6 @@ export function VentanaFlotante({
       {!maximizada && <span className="cr_flotante_ancho" onPointerDown={estirar} />}
       {agrandable && !maximizada && <span className="cr_flotante_esquina" onPointerDown={esquina} />}
     </div>,
-    esc || document.body,
+    esc || raizFuera(),
   );
 }

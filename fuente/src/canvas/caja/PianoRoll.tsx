@@ -106,8 +106,9 @@ export function abrirPianoRoll(f: FuenteRollo): void {
   const t = document.querySelector('#ventana_pianoroll .pz-dialogo-titulo');
   // El nombre de la ventana lo puede poner el tema (`--pz-nombre-rollo`: «Matrix» en PizarritOS 8).
   const nombre = perilla('--pz-nombre-rollo') || 'Piano roll';
-  if (t) t.textContent = `${nombre} — ${f.titulo}`;
-  abrirDialogo('ventana_pianoroll');
+  const titulo = `${nombre} — ${f.titulo}`;
+  if (t) t.textContent = titulo;
+  abrirDialogo('ventana_pianoroll', titulo);
 }
 export function rolloAbierto(): string | null {
   return fuente ? fuente.llave : null;

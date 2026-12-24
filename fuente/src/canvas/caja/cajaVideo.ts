@@ -10,6 +10,7 @@
 // Safari lo dan en MP4; Firefox solo sabe WebM, y entonces el archivo sale .webm.
 
 import { ctx } from '../audio/contextoAudio';
+import { raizFuera } from '../comun/raizFuera';
 import type { MotorRitmo } from './ritmoAudio';
 import { tr } from '../../traducir';
 
@@ -80,7 +81,7 @@ export function pedirVueltas(segundosVuelta: number): Promise<number | null> {
       if (e.key === 'Escape') cerrar(null);
       else if (e.key === 'Enter') si.click();
     };
-    document.body.appendChild(fondo);
+    raizFuera().appendChild(fondo);
     entrada.focus();
     entrada.select();
   });
