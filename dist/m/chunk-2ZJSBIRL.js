@@ -1,0 +1,1 @@
+import{a as s}from"./chunk-HTXIVH75.js";import{b as o}from"./chunk-EK7ODJWE.js";var n=o(s(),1);function m(a,i,r="interfaz"){try{let t=window,e=t.idioma||t.App?.state?.idioma||"ES";return(t.App?.state?.trad_interfaz||t.trad_interfaz)?.[e]?.[r]?.[a]||i}catch{return i}}export{m as a};

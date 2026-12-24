@@ -370,6 +370,21 @@ export function curvaParaEditar(curvaGuardada: unknown, original: number[][]): C
   return leerCurva(curvaGuardada) || curvaDe(original);
 }
 
+// El contorno cerrado de una curva como camino SVG, con sus Bézier tal cual (sin muestrear): para lo
+// que sale del navegador, como las letras de una fuente (EditorFuente.tsx).
+export function contornoDeCurva(c: Curva): string {
+  const n = c.n;
+  let d = `M ${r2(n[0][0])} ${r2(n[0][1])}`;
+  for (let i = 1; i < n.length; i++) {
+    const a = n[i - 1];
+    const z = n[i];
+    d += a[5] || a[6] || z[3] || z[4]
+      ? ` C ${r2(a[0] + a[5])} ${r2(a[1] + a[6])} ${r2(z[0] + z[3])} ${r2(z[1] + z[4])} ${r2(z[0])} ${r2(z[1])}`
+      : ` L ${r2(z[0])} ${r2(z[1])}`;
+  }
+  return `${d} Z`;
+}
+
 // Mover un punto (con sus manijas, que son relativas a él). Si la curva es cerrada y es el
 // primero o el último, se mueven los dos: son el mismo punto.
 export function moverNodo(c: Curva, i: number, x: number, y: number): Curva {

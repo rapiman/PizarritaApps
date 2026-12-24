@@ -143,9 +143,31 @@ export const TEMA_CLASICO = 'pizarrita-2000';
 // sin tema propio ni heredado se viste de Llana. El clásico sigue existiendo, pero hay que elegirlo.
 export const TEMA_DEFECTO = 'pizarrita-llana';
 
+// LA PORTADA SIN TEMA SE VISTE COMO LA ÚLTIMA PIZARRITA (2026-12-24, JP: «la última donde se entró o
+// según la url»). Entrar, crear la cuenta y recuperar la clave son ventanas sobre lo que se mira: con
+// la dirección de una pizarrita llevan su tema. Sin ella (la portada, /buscar, una dirección que no
+// existe) se ve la portada, y ahí manda el tema de la última en que se entró, guardado en este navegador.
+const ULTIMO_TEMA = 'pz:tema:ultimo';
+const temaValido = (t: string | null | undefined): t is string => !!t && /^[a-z0-9-]{1,40}$/.test(t);
+function ultimoTema(): string | null {
+  try {
+    const t = localStorage.getItem(ULTIMO_TEMA);
+    return temaValido(t) ? t : null;
+  } catch {
+    return null; // sin almacenamiento, el de por defecto
+  }
+}
+function recordarTema(tema: string): void {
+  try {
+    localStorage.setItem(ULTIMO_TEMA, tema);
+  } catch {
+    /* sin almacenamiento no se recuerda */
+  }
+}
+
 export function temaDe(e: Estilo | null): string {
-  const t = e?.tema || '';
-  return /^[a-z0-9-]{1,40}$/.test(t) ? t : TEMA_DEFECTO;
+  if (temaValido(e?.tema)) return e.tema;
+  return (ideaActual === 0 && ultimoTema()) || TEMA_DEFECTO;
 }
 
 let temaListo: Promise<void> = Promise.resolve();
@@ -604,6 +626,7 @@ export function aplicarEstilo(idea: number): void {
   void traerEstilo(pedida).then((fila) => {
     if (pedida !== ideaActual) return; // ya se navego a otra
     actual = fila ? normalizar(fila) : null;
+    if (pedida && actual) recordarTema(temaDe(actual));
     ponerIcono(actual?.icono ?? null);
     // El velo de carga espera tambien al tema: sin esto se veia un momento el clasico
     // y despues cambiaba (rutinas.js, `__cargaLista`).

@@ -24,8 +24,14 @@ export function useIdioma(): string {
   const [idioma, setIdioma] = useState<string>(
     () => (window as unknown as { idioma?: string }).idioma || 'ES',
   );
+  // El aviso llega también cuando se terminan de bajar los textos del idioma que ya estaba puesto (quien
+  // entra sin cuenta con el navegador en inglés): el idioma es el mismo, pero hay que volver a dibujar.
+  const [, redibujar] = useState(0);
   useEffect(() => {
-    const alCambiar = () => setIdioma((window as unknown as { idioma?: string }).idioma || 'ES');
+    const alCambiar = () => {
+      setIdioma((window as unknown as { idioma?: string }).idioma || 'ES');
+      redibujar((n) => n + 1);
+    };
     window.addEventListener(EVENTO_IDIOMA, alCambiar);
     return () => window.removeEventListener(EVENTO_IDIOMA, alCambiar);
   }, []);
