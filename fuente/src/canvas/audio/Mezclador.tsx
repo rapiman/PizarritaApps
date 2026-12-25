@@ -110,16 +110,17 @@ function useFuente(): FuenteMezclador | null {
   return fuente;
 }
 
-// EL AVISO de la página, con nivel «atención» (el mismo que usa sesion.js).
-export function avisarAtencion(texto: string): void {
+// EL AVISO de la página, con nivel «atención» (el mismo que usa sesion.js); `bien` cuando lo que se
+// avisa es que algo salió.
+export function avisarAtencion(texto: string, bien = false): void {
   const el = document.getElementById('mensaje_error');
   if (!el) {
     // Fuera de Pizarrita no está esa ventana: avisa quien aloja (comun/pagina.ts).
     avisarPagina(texto);
     return;
   }
-  el.classList.remove('todomal', 'todobien');
-  el.classList.add('todoaviso');
+  el.classList.remove('todomal', 'todobien', 'todoaviso');
+  el.classList.add(bien ? 'todobien' : 'todoaviso');
   const t = el.querySelector('.texto');
   if (t) t.textContent = texto;
   abrirDialogo('mensaje_error');

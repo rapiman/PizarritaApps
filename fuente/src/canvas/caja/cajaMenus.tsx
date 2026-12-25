@@ -223,7 +223,7 @@ export function useMenusCaja(p: EntraMenusCaja) {
       const blob = await aMp3(r.izq, r.der, r.frecuencia);
       const pat = cfg.patrones.find((x) => x.id === cfg.patron)?.nombre || '';
       bajarBlob(blob, limpiarNombre((nombreArchivo || titulo || 'caja') + (cfg.modo === 'song' ? '' : ' - ' + pat)) + '.mp3');
-      avisarAtencion(tr('mp3_listo', 'El mp3 está listo'));
+      avisarAtencion(tr('mp3_listo', 'El mp3 está listo'), true);
     } catch (e) {
       avisarAtencion(tr('mp3_fallo', 'No se pudo hacer el mp3') + ': ' + (e as Error).message);
     } finally {
